@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, renameSync } from "node:fs"
 import { join } from "node:path"
 import { db } from "../db/index"
-import { workers, projects, services } from "../db/schema"
+import { workers, projects, services, tasks } from "../db/schema"
 import { getContainerStats, listAllContainers, listAllImages, listAllVolumes, measureVolumeSizes } from "../lib/docker"
 import type { ListedContainer } from "../lib/docker"
 import { DATA_DIR } from "../lib/env"
@@ -45,6 +45,9 @@ export type WorkerResource = {
   state: string
   running: boolean
   projectVersion: number
+  /** The task the worker runs (the latest, if several used it). */
+  taskId: string | null
+  taskTitle: string | null
   createdAt: string
   stats: ContainerStats | null
 }
@@ -73,6 +76,9 @@ export type VolumeResource = {
   workerName: string | null
   projectId: string | null
   projectName: string | null
+  /** The task of the worker owning the volume, if it runs one. */
+  taskId: string | null
+  taskTitle: string | null
   /** Set on a `service` volume: which shared service owns it. */
   serviceSlug: string | null
   /** `shared` volumes only: where it lands in each worker, and how many mount it. */
@@ -269,6 +275,18 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
   const projectRows = db.select().from(projects).all()
   const serviceRows = db.select().from(services).all()
   const projectById = new Map(projectRows.map((p) => [p.id, p]))
+  // The task each worker runs, to link to it: the latest one when several used the same worker.
+  const taskByWorker = new Map<string, { id: string; title: string; createdAt: number }>()
+  for (const t of db.select({ id: tasks.id, title: tasks.title, workerId: tasks.workerId, createdAt: tasks.createdAt }).from(tasks).all()) {
+    if (!t.workerId) continue
+    const at = t.createdAt instanceof Date ? t.createdAt.getTime() : Number(t.createdAt)
+    const seen = taskByWorker.get(t.workerId)
+    if (!seen || at > seen.createdAt) taskByWorker.set(t.workerId, { id: t.id, title: t.title, createdAt: at })
+  }
+  const taskOf = (workerId: string) => {
+    const t = taskByWorker.get(workerId)
+    return t ? { taskId: t.id, taskTitle: t.title } : { taskId: null, taskTitle: null }
+  }
   const m = measurements()
 
   const [containers, volumeList, imageList] = await Promise.all([
@@ -296,6 +314,7 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
       // Whether it has an editor to open (the project's Spunto IDE switch).
       ide: project?.ide !== false,
       projectVersion: w.projectVersion,
+      ...taskOf(w.id),
       createdAt: (w.createdAt instanceof Date ? w.createdAt : new Date(w.createdAt)).toISOString(),
     }
     if (!w.containerId) return { ...base, state: w.state, running: false, stats: null }
@@ -364,6 +383,8 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
         workerName: null,
         projectId: null,
         projectName: null,
+        taskId: null,
+        taskTitle: null,
         serviceSlug: null,
         mountPath: null,
         mountedBy: null,
@@ -401,6 +422,7 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
         workerName: worker?.name ?? null,
         projectId: worker?.projectId ?? null,
         projectName: worker?.projectName ?? null,
+        ...(workerId ? taskOf(workerId) : {}),
       }
     })
     .sort((a, b) => b.sizeBytes - a.sizeBytes)
