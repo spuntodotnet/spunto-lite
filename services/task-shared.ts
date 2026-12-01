@@ -60,6 +60,9 @@ function taskFiles(taskId: string): SharedFile[] {
     .map((f) => ({ ...f, origin: f.origin === "agent" ? "agent" : "user", createdAt: f.createdAt.toISOString() }))
 }
 
+/** What circulated in a conversation: its links and its files (`taskShared`). */
+export type TaskShared = ReturnType<typeof taskShared>
+
 /** What circulated in a task's conversation: the links written in it, the files passed in it. */
 export function taskShared(taskId: string): { links: SharedLink[]; files: SharedFile[] } {
   return { links: linkThread(taskMessages(taskId)), files: taskFiles(taskId) }

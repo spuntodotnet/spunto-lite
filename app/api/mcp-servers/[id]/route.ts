@@ -1,6 +1,6 @@
-import { z } from "zod"
 import { deleteServer, serializeServer, setMode } from "@/services/mcp-servers"
 import { json, notFound, parseBody } from "@/lib/http"
+import { UpdateMcpServerSchema } from "../schemas"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -8,7 +8,7 @@ export const runtime = "nodejs"
 /** `default`: every project's tasks get it unless a project turns it off. `optional`: the reverse. */
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const parsed = await parseBody(req, z.object({ mode: z.enum(["default", "optional"]) }))
+  const parsed = await parseBody(req, UpdateMcpServerSchema)
   if ("response" in parsed) return parsed.response
   const row = setMode(id, parsed.data.mode)
   return row ? json(serializeServer(row)) : notFound()

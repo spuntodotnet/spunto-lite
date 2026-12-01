@@ -44,6 +44,9 @@ export type MetricPoint = {
   memTotalMb: number | null
 }
 
+/** What `GET /api/workers/:id/metrics` answers; `available` is always true here (Cloud's field). */
+export type WorkerMetrics = { available: boolean; range: MetricRange; points: MetricPoint[] }
+
 /** Take one sample of every running worker. Exported for tests and for a manual tick. */
 export async function sampleWorkers(now = Date.now()): Promise<number> {
   const running = db

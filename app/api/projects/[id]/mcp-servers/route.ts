@@ -1,7 +1,7 @@
-import { z } from "zod"
 import { getServer, projectServers, serializeServer, setProjectServer } from "@/services/mcp-servers"
 import { getProjectRow } from "@/services/projects"
 import { json, notFound, parseBody } from "@/lib/http"
+import { ProjectServerSwitchSchema } from "./schemas"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   if (!getProjectRow(id)) return notFound()
-  const parsed = await parseBody(req, z.object({ serverId: z.string().min(1), enabled: z.boolean() }))
+  const parsed = await parseBody(req, ProjectServerSwitchSchema)
   if ("response" in parsed) return parsed.response
   const server = getServer(parsed.data.serverId)
   if (!server) return notFound("Unknown MCP server")

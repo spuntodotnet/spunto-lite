@@ -43,6 +43,11 @@ jobs:
         working-directory: e2e
         run: npm ci
 
+      # Every route described beside it (an `openapi.ts`), and openapi.json regenerated
+      # (`npm run openapi`): the spec published on lite.spunto.net can't drift from the code.
+      - name: OpenAPI spec up to date
+        run: npm run openapi:check
+
       - name: Build app
         run: npm run build
 

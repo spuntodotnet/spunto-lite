@@ -24,6 +24,10 @@ import {
   type ExtensionSuggestion,
 } from "@spunto/build/extensions"
 import { EXTENSIONS_GALLERY_RAW, OPEN_VSX_API } from "./env"
+import type { ExtensionLookup } from "./types"
+
+/** What `GET /api/extensions` answers: suggestions or search hits, or with `?id=` a lookup verdict. */
+export type ExtensionsResponse = ExtensionSuggestion[] | ExtensionLookup
 
 /** The configured gallery, or null when the app is on Open VSX. */
 export const EXTENSION_GALLERY: ExtensionGallery | null = parseGallery(EXTENSIONS_GALLERY_RAW)

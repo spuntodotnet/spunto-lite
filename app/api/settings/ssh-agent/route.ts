@@ -1,12 +1,9 @@
-import { z } from "zod"
 import { getSshAgentStatus, lockKey, unlockSelectedKey, UnlockError } from "@/lib/ssh-agent"
 import { json, parseBody, badRequest } from "@/lib/http"
+import { UnlockSshKeySchema } from "./schemas"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
-
-// Never logged, never stored: see lib/ssh-agent.ts. It only reaches ssh-add's stdin.
-const UnlockSchema = z.object({ passphrase: z.string().min(1).max(1024) })
 
 /** How workers authenticate with the selected key: encrypted or not, agent available, unlocked. */
 export async function GET() {
@@ -15,7 +12,7 @@ export async function GET() {
 
 /** Unlocks the selected key: decrypts it into Spunto Lite's ssh-agent with the given passphrase. */
 export async function POST(req: Request) {
-  const parsed = await parseBody(req, UnlockSchema)
+  const parsed = await parseBody(req, UnlockSshKeySchema)
   if ("response" in parsed) return parsed.response
   try {
     await unlockSelectedKey(parsed.data.passphrase)

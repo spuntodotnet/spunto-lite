@@ -852,6 +852,9 @@ export async function resolveServiceIp(slug: string): Promise<string | null> {
   return ip || null
 }
 
+/** One repository's state in a worker, as `GET /api/workers/:id/git-status` serves it. */
+export type GitRepoStatus = Awaited<ReturnType<typeof getGitStatus>>[number]
+
 export async function getGitStatus(
   containerId: string,
   repoPaths: string[],

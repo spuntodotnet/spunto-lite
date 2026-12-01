@@ -88,6 +88,9 @@ export type PortView = {
   declared: boolean
 }
 
+/** What `GET /api/workers/:id/machine-ports` answers. */
+export type MachinePorts = { ports: PortView[] }
+
 /**
  * Declared ports and listening ones, merged and sorted. SSH (22) and the IDE (8080) are left to
  * the design system, which filters both out of every port list it draws.
