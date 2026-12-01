@@ -99,6 +99,18 @@ function WorkerRow({ w }: { w: WorkerResource }) {
             <Link href={`/projects/${w.projectId}`} className="hover:text-foreground truncate">
               {w.projectName}
             </Link>
+            {w.taskId && (
+              <>
+                <span className="text-muted-foreground/40">·</span>
+                <Link
+                  href={`/projects/${w.projectId}/tasks/${w.taskId}`}
+                  className="hover:text-foreground truncate max-w-[220px]"
+                  title={w.taskTitle ?? undefined}
+                >
+                  {w.taskTitle}
+                </Link>
+              </>
+            )}
             <span className="text-muted-foreground/40">·</span>
             <span>{formatRelativeTime(w.createdAt)}</span>
           </div>
@@ -384,9 +396,34 @@ export default function ResourcesPage() {
                               </span>
                             </span>
                           ) : v.workerId ? (
-                            <span className="truncate">
-                              {v.workerName ?? v.workerId}
-                              {v.projectName && <span className="text-muted-foreground"> · {v.projectName}</span>}
+                            <span className="flex items-center gap-1.5 min-w-0">
+                              {v.projectId ? (
+                                <Link href={`/projects/${v.projectId}/workers/${v.workerId}`} className="shrink-0 hover:text-primary">
+                                  {v.workerName ?? v.workerId}
+                                </Link>
+                              ) : (
+                                <span className="shrink-0">{v.workerId}</span>
+                              )}
+                              {v.projectId && v.taskId && (
+                                <>
+                                  <span className="text-muted-foreground/40">·</span>
+                                  <Link
+                                    href={`/projects/${v.projectId}/tasks/${v.taskId}`}
+                                    className="truncate max-w-[260px] text-muted-foreground hover:text-primary"
+                                    title={v.taskTitle ?? undefined}
+                                  >
+                                    {v.taskTitle}
+                                  </Link>
+                                </>
+                              )}
+                              {v.projectId && v.projectName && (
+                                <>
+                                  <span className="text-muted-foreground/40">·</span>
+                                  <Link href={`/projects/${v.projectId}`} className="shrink-0 text-muted-foreground hover:text-primary">
+                                    {v.projectName}
+                                  </Link>
+                                </>
+                              )}
                             </span>
                           ) : (
                             <span className="text-muted-foreground">orphaned</span>

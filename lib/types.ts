@@ -193,6 +193,9 @@ export type WorkerResource = {
   state: string
   running: boolean
   projectVersion: number
+  /** The task the worker runs (the latest, if several used it). */
+  taskId: string | null
+  taskTitle: string | null
   createdAt: string
   stats: ContainerStats | null
 }
@@ -221,6 +224,9 @@ export type VolumeResource = {
   workerName: string | null
   projectId: string | null
   projectName: string | null
+  /** The task of the worker owning the volume, if it runs one. */
+  taskId: string | null
+  taskTitle: string | null
   /** Set on a `service` volume: which shared service owns it. */
   serviceSlug: string | null
   /** `shared` volumes only: where it lands in each worker, and how many mount it. */
