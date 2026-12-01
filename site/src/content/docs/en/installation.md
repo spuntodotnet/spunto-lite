@@ -89,6 +89,10 @@ docker logs -f spunto-lite
 
 ## Upgrade
 
+When a new image is published, the sidebar says **New version available**, beside the version you
+run: Lite reads [`/latest.json`](https://lite.spunto.net/latest.json) on this site at start and
+every six hours (`SPUNTO_LITE_UPDATE_CHECK=off` turns that off). A link brings you here.
+
 Pull the new image and recreate the container with the **same volumes and the same key**:
 
 ```bash

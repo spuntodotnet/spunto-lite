@@ -2,7 +2,8 @@ name: Site (lite.spunto.net)
 
 # Builds the static site in `site/` (Astro: the product page and the user docs) and publishes
 # it on GitHub Pages, served at lite.spunto.net (`site/public/CNAME`). Pull requests only build
-# it, so a broken page or a dead content schema fails before the merge.
+# it, so a broken page or a dead content schema fails before the merge. docker.yml also runs it
+# once a new image is pushed, so `/latest.json` — what a running Lite checks — names it.
 
 on:
   push:
@@ -26,6 +27,9 @@ jobs:
         working-directory: site
     steps:
       - uses: actions/checkout@v4
+        with:
+          # /latest.json names the last commit an image was built from (src/pages/latest.json.ts).
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 24

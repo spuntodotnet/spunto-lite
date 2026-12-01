@@ -55,3 +55,16 @@ jobs:
             SPUNTO_LITE_VERSION=${{ steps.meta.outputs.version }}-${{ github.sha }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # Redeploy lite.spunto.net now that the image is on GHCR: its /latest.json names the latest
+  # image, which every running Lite compares with its own version (« New version available »).
+  site:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
