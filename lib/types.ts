@@ -22,6 +22,9 @@ export type { BuildStep }
 import type { ProjectFeature, SetupStatus as SharedSetupStatus } from "@spunto/build/types"
 
 export type { ProjectFeature }
+// Answered as-is by Lite's API, so named here for its OpenAPI spec (scripts/openapi.ts).
+export type { TerminalSession } from "@spunto/build/terminal"
+export type { TaskAppTile } from "@spunto/design-system/tasks"
 
 export type SetupStatus = Omit<SharedSetupStatus, "phase"> & {
   phase: SharedSetupStatus["phase"] | "pending" | "features"

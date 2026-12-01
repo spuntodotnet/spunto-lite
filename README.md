@@ -142,6 +142,11 @@ HTTPS with a local mkcert certificate. See
   docker.yml redeploys the site once the image is pushed). Lite reads it at start and every 6 h and,
   when its own revision differs, says so in the sidebar with a link to the upgrade docs
   (`services/latest-release.ts`). `SPUNTO_LITE_UPDATE_CHECK=off` turns it off.
+- **An OpenAPI spec**: the dashboard's API, described route by route (an `openapi.ts` beside each
+  `route.ts`, since a Next route may only export its handlers) and generated into `openapi.json` —
+  request bodies from the zod schemas the routes validate with, answers from the TypeScript types
+  they return (`npm run openapi`, `scripts/openapi.ts`; CI checks it is up to date). Served on
+  `/openapi.json` and `/api/docs`, published on [lite.spunto.net/api](https://lite.spunto.net/api).
 - **⌘K search** (Ctrl+K on non-Apple): the header palette
   (`CommandPalette` from `@spunto/design-system`) jumps to projects, workers, the
   shared services *and* the ones a worker exposes (code-server + forwarded ports),

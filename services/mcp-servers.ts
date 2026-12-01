@@ -381,6 +381,9 @@ function serverState(server: Pick<McpServer, "mode">, setting: boolean | undefin
     : { enabled: setting, reason: "project" as const, modeDefault, setting }
 }
 
+/** `GET /api/projects/:id/mcp-servers`: a `ProjectServerState` with its server serialized. */
+export type ProjectServerView = Omit<ProjectServerState, "server"> & { server: SerializedMcpServer }
+
 /** Every server, and whether this project's tasks get it. */
 export function projectServers(projectId: string): ProjectServerState[] {
   const settings = projectSettings(projectId)

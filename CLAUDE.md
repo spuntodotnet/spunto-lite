@@ -37,3 +37,12 @@ Tout est levé à l'arrivée (`scripts/start.sh`), deux spunto-lite côte à cô
 - **Les URL des workers** (`worker-<id>.<hôte>`) ne passent pas par l'URL publique du worker Spunto (pas de
   sous-domaines sous `sbx-…-3000.spunto.net`) : de l'intérieur, `curl -H "Host: worker-<id>.localhost"
   localhost:3000`, ou le navigateur `browser-remote` (ci-dessus) sur `*.local.spunto.net` (`docs/local-domain.md`).
+
+## L'API et sa spec OpenAPI
+
+- **Nouvelle route API (ou nouvelle méthode)** → un `openapi.ts` à côté du `route.ts` (`describe()` de `lib/openapi.ts` :
+  résumé, tag, schéma zod du corps, type renvoyé), puis `npm run openapi` et commiter `openapi.json`. Next interdit à
+  un `route.ts` d'exporter autre chose que ses handlers : c'est pour ça que la description est à côté.
+- `npm run openapi:check` (en CI, `e2e-api.yml`) échoue sur une route non décrite ou un `openapi.json` périmé.
+- La spec est servie par Lite (`/openapi.json`, référence Scalar sur `/api/docs`) et publiée sur
+  `lite.spunto.net/openapi.json` et `/api`, à chaque image.

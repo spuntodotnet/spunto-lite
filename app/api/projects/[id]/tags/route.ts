@@ -1,12 +1,9 @@
-import { z } from "zod"
 import { setProjectTags } from "@/services/projects"
 import { json, notFound, parseBody } from "@/lib/http"
+import { TagsSchema } from "./schemas"
 
 export const dynamic = "force-dynamic"
 export const runtime = "nodejs"
-
-const MAX_PROJECT_TAGS = 20
-const TagsSchema = z.object({ tags: z.array(z.string().max(40)).max(MAX_PROJECT_TAGS) })
 
 /**
  * `{ tags: [...] }` — replaces the project's tags, labels the Projects table is filtered by. Not the

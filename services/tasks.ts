@@ -312,6 +312,10 @@ export function serializeTaskDetail(row: Task) {
   }
 }
 
+/** A task as the API returns it (`serializeTask`, `serializeTaskDetail`). */
+export type SerializedTask = ReturnType<typeof serializeTask>
+export type SerializedTaskDetail = ReturnType<typeof serializeTaskDetail>
+
 // ─── Create ───────────────────────────────────────────────────────────────────
 
 export class TaskActionError extends Error {
@@ -1097,6 +1101,9 @@ export async function listAllTasks(q: TaskQuery = {}) {
   )
   return { tasks: page, total, counts, onHoldCount }
 }
+
+/** A page of `listAllTasks`: the tasks (with their project's name), the total and the counts per state. */
+export type TaskListPage = Awaited<ReturnType<typeof listAllTasks>>
 
 /** A task's place in the cockpit's lifecycle order — the design system's `TASK_STATE_ORDER`. */
 const STATE_RANK = sql`case ${tasks.state}

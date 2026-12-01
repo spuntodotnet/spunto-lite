@@ -313,6 +313,21 @@ function advanceCursor(
   return res.changes > 0
 }
 
+/** A page of `GET /api/tasks/:id/events`: the events, where the page sits, the task's usage and the agent's draft. */
+export type TaskEventsPage = {
+  protocol: ReturnType<typeof taskProtocol>
+  /** The last event's `seq` in this page (or `since` when empty): where the next forward poll starts. */
+  lastSeq: number
+  firstSeq: number | null
+  /** Older (`before`, `tail`) events remain beyond this page. */
+  hasMore: boolean
+  /** Over the whole task; null when the session speaks no protocol. */
+  usage: ReturnType<typeof taskUsage>
+  events: (Pick<TaskEvent, "seq" | "ts" | "type" | "payload" | "commandId"> & { source?: TaskEvent["source"] })[]
+  /** The text block the agent is still writing, or null. */
+  draft: ReturnType<typeof taskDraft>
+}
+
 /** Events after `since`, oldest first. */
 export function listTaskEvents(taskId: string, since = 0, limit = 500): TaskEvent[] {
   return db

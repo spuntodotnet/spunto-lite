@@ -10,7 +10,9 @@
     "start": "NODE_ENV=production tsx server.ts",
     "db:generate": "drizzle-kit generate",
     "lint": "eslint .",
-    "test": "node --import tsx --test \"lib/**/*.test.ts\" \"services/**/*.test.ts\""
+    "test": "node --import tsx --test \"lib/**/*.test.ts\" \"services/**/*.test.ts\"",
+    "openapi": "tsx scripts/openapi.ts",
+    "openapi:check": "tsx scripts/openapi.ts --check"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
@@ -56,7 +58,8 @@
     "eslint-config-next": "^16.4.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.0",
-    "typescript": "^5"
+    "typescript": "^5",
+    "typescript-json-schema": "^0.68.0"
   },
   "allowScripts": {
     "esbuild@0.18.20": true,

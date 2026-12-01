@@ -52,6 +52,9 @@ export type IntegrationOffer = {
   newTokenUrl: string | null
 }
 
+/** `GET /api/integrations`: the forges Lite can connect, and the accounts connected. */
+export type IntegrationsOverview = { offers: IntegrationOffer[]; connections: IntegrationConnectionView[] }
+
 export function integrationOffers(): IntegrationOffer[] {
   return definitions
     .filter((d) => drivers[d.kind])
@@ -197,6 +200,8 @@ export type RepositoryChoice = {
  */
 const REPOSITORIES_TTL_MS = 2 * 60_000
 let repositoriesCache: { at: number; value: Promise<{ sources: RepositorySource[]; repositories: RepositoryChoice[] }> } | null = null
+
+export type RepositoryListing = { sources: RepositorySource[]; repositories: RepositoryChoice[] }
 
 /** The repositories every connection reaches, for the project form's picker. Never throws. */
 export function listRepositories(): Promise<{ sources: RepositorySource[]; repositories: RepositoryChoice[] }> {

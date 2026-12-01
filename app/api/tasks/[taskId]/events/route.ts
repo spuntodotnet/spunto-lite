@@ -1,5 +1,5 @@
 import { getTask } from "@/services/tasks"
-import { ingestTaskEvents, listTaskEvents, listTaskEventsBefore, listTaskEventsTail, taskDraft, taskProtocol, taskUsage } from "@/services/task-events"
+import { type TaskEventsPage, ingestTaskEvents, listTaskEvents, listTaskEventsBefore, listTaskEventsTail, taskDraft, taskProtocol, taskUsage } from "@/services/task-events"
 import { json, notFound } from "@/lib/http"
 
 export const dynamic = "force-dynamic"
@@ -38,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ taskId: 
         ? listTaskEventsTail(task.id, limit)
         : { events: listTaskEvents(task.id, since, limit), hasMore: false }
 
-  return json({
+  const page: TaskEventsPage = {
     protocol,
     // The page's own high-water mark: a client that got 500 of 900 must come back for the rest.
     lastSeq: events.length > 0 ? events[events.length - 1].seq : since,
@@ -56,5 +56,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ taskId: 
     // What the agent is writing right now, folded from its partial messages by the ingestion
     // above — in memory, never stored, replaced by the finished `message` event when it lands.
     draft: taskDraft(task),
-  })
+  }
+  return json(page)
 }
