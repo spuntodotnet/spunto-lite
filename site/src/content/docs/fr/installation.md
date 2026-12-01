@@ -90,7 +90,23 @@ docker logs -f spunto-lite
 
 ## Mettre à jour
 
-Récupérez la nouvelle image et recréez le conteneur avec **les mêmes volumes et la même clé** :
+**En un clic.** Quand une nouvelle image est publiée, la barre latérale affiche **Update
+available**. Ouvrez **Settings → Updates** et cliquez sur **Update and restart** : Lite télécharge
+l’image, puis un conteneur éphémère recrée celui de Lite avec tout ce qu’il avait — volumes, ports,
+environnement (votre clé comprise), réseaux, politique de redémarrage — et attend que le nouveau
+réponde. Le tableau de bord s’absente quelques secondes, puis se recharge sur la nouvelle version.
+Si la nouvelle version ne démarre pas, l’ancien conteneur est remis en place tel quel, et la carte
+dit pourquoi avec la fin de ses logs.
+
+Lite cherche une nouvelle image toutes les six heures (et quand vous cliquez sur **Check now**), en
+demandant au registre sur quelle image pointe `latest` : rien n’est téléchargé avant votre clic.
+Cela fonctionne quand Lite tourne sur une image publiée et un tag qui avance (`latest`) ; un
+checkout construit avec `--build`, ou une image épinglée sur une version, un tag de commit ou un
+digest, se met à jour à la main comme ci-dessous. `SPUNTO_LITE_UPDATES=off` coupe la vérification
+et le bouton.
+
+**À la main.** Récupérez la nouvelle image et recréez le conteneur avec **les mêmes volumes et la
+même clé** :
 
 ```bash
 docker pull ghcr.io/spuntodotnet/spunto-lite:latest

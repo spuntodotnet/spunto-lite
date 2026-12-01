@@ -137,6 +137,14 @@ HTTPS with a local mkcert certificate. See
   are cached per version, so **rebuild** a project for its pre-installed
   extensions to be re-resolved against a gallery you just changed. Which gallery
   you point this at, and under which terms, is yours to decide.
+- **Updates in a click**: Settings → *Updates* (and a sidebar badge) says when the registry has
+  another image behind the tag Lite runs — asked through the daemon's `/distribution` endpoint,
+  nothing downloaded. *Update and restart* pulls it, then hands a plan to a short-lived container
+  started from the current image: it stops Lite, recreates it from its own inspect (env, labels,
+  HostConfig, networks — minus what came from the old image), waits for `/api/health` and puts the
+  old container back if the new one doesn't answer. The current image is tagged `:lite-rollback`
+  first, since Docker's containerd store drops an untagged image even under a running container.
+  `services/self-update.ts`, `services/self-update-helper.ts`; `SPUNTO_LITE_UPDATES=off` disables it.
 - **⌘K search** (Ctrl+K on non-Apple): the header palette
   (`CommandPalette` from `@spunto/design-system`) jumps to projects, workers, the
   shared services *and* the ones a worker exposes (code-server + forwarded ports),

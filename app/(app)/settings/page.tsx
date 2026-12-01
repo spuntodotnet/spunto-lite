@@ -19,6 +19,7 @@ import { IntegrationsCard } from "@/components/integrations-card"
 import { AppearanceCard } from "@/components/appearance-card"
 import { DefaultProjectCard } from "@/components/default-project-card"
 import { LiteConnectCard } from "@/components/lite-connect-card"
+import { SelfUpdateCard } from "@/components/self-update-card"
 
 // Google "G" mark (inline so we don't pull in an icon dependency).
 function GoogleLogo({ className }: { className?: string }) {
@@ -91,6 +92,8 @@ export default function SettingsPage() {
           Git identity and SSH key injected into every worker, plus private registry access for base images.
         </p>
       </div>
+
+      <SelfUpdateCard />
 
       <Link
         href="/settings/statistics"

@@ -20,6 +20,7 @@ import { trackRequest } from "./lib/telemetry"
 import { startSshAgentProxy } from "./lib/ssh-agent"
 import { joinSharedNetworkAsLite } from "./lib/docker"
 import { startLiteTunnel } from "./services/lite-tunnel"
+import { startSelfUpdateChecker } from "./services/self-update"
 
 const dev = process.env.NODE_ENV !== "production"
 const app = next({ dev })
@@ -71,6 +72,8 @@ async function main() {
   startResourcesRefresher()
   // Opt-in, off unless TELEMETRY_OTLP_ENDPOINT is set (lib/telemetry.ts).
   startUsageTelemetry()
+  // Is a newer image published behind the one we run? Settings → Updates (services/self-update.ts).
+  startSelfUpdateChecker()
   // The agent socket every worker mounts — what a passphrase-protected key signs through.
   startSshAgentProxy()
   // Where agent workers dial us back (lib/agent.ts). A recreated Lite container (an update) is no

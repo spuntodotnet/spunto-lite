@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { FolderGit2, Server, Settings, KeyRound, Activity, MessagesSquare, Gauge } from "lucide-react"
+import { FolderGit2, Server, Settings, KeyRound, Activity, MessagesSquare, Gauge, ArrowUpCircle } from "lucide-react"
 import { SidebarBrand } from "@spunto/design-system"
 import {
   Sidebar,
@@ -14,6 +14,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { useSelfUpdate } from "@/components/self-update-card"
 
 const NAV = [
   { href: "/projects", label: "Projects", icon: FolderGit2 },
@@ -33,6 +34,7 @@ const NAV = [
 // design system's brand and nav only, without the org switcher or the user menu.
 export function AppSidebar() {
   const pathname = usePathname()
+  const { data: update } = useSelfUpdate()
   return (
     <Sidebar className="border-sidebar-border">
       <SidebarHeader className="border-b border-sidebar-border px-2 pt-3 pb-2">
@@ -56,6 +58,14 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
       <SidebarFooter className="border-t border-sidebar-border p-3 text-xs text-muted-foreground">
+        {update?.available && (
+          <Link
+            href="/settings#updates"
+            className="flex items-center gap-1.5 rounded-md bg-primary/10 px-2 py-1.5 font-medium text-primary hover:bg-primary/15"
+          >
+            <ArrowUpCircle className="size-3.5" /> Update available
+          </Link>
+        )}
         <p>
           Local control plane · <span className="font-mono">Docker</span>
         </p>
