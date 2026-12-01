@@ -137,6 +137,11 @@ HTTPS with a local mkcert certificate. See
   are cached per version, so **rebuild** a project for its pre-installed
   extensions to be re-resolved against a gallery you just changed. Which gallery
   you point this at, and under which terms, is yours to decide.
+- **New version available**: lite.spunto.net publishes the latest image as `/latest.json` (the
+  last commit on main outside `site/`, computed at the site's build — `site/src/pages/latest.json.ts`;
+  docker.yml redeploys the site once the image is pushed). Lite reads it at start and every 6 h and,
+  when its own revision differs, says so in the sidebar with a link to the upgrade docs
+  (`services/latest-release.ts`). `SPUNTO_LITE_UPDATE_CHECK=off` turns it off.
 - **⌘K search** (Ctrl+K on non-Apple): the header palette
   (`CommandPalette` from `@spunto/design-system`) jumps to projects, workers, the
   shared services *and* the ones a worker exposes (code-server + forwarded ports),

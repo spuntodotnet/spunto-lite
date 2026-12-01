@@ -90,6 +90,11 @@ docker logs -f spunto-lite
 
 ## Mettre à jour
 
+Quand une nouvelle image est publiée, la barre latérale affiche **New version available**, à côté
+de la version que vous utilisez : Lite lit [`/latest.json`](https://lite.spunto.net/latest.json)
+sur ce site au démarrage puis toutes les six heures (`SPUNTO_LITE_UPDATE_CHECK=off` le désactive).
+Un lien mène ici.
+
 Récupérez la nouvelle image et recréez le conteneur avec **les mêmes volumes et la même clé** :
 
 ```bash
