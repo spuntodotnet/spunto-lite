@@ -9,6 +9,29 @@ Ce qui change dans Lite, du plus récent au plus ancien. Tout ce qui est listé 
 `latest` à partir du jour indiqué : pour l’avoir, [mettez Lite à jour](/fr/docs/installation#mettre-à-jour),
 mêmes volumes, même clé, rien à migrer à la main.
 
+## 2026-12-01
+
+**Lite vous dit quand une nouvelle version sort, et son API a une spec publiée**
+
+### Nouveau
+
+- **New version available.** Lite regarde maintenant, au démarrage puis toutes les six heures,
+  quelle image est la dernière, et le bas de la barre latérale affiche **New version available**
+  quand la vôtre est en retard, avec un lien vers la marche à suivre. La version que vous faites
+  tourner (son commit court) s’y affiche aussi. `SPUNTO_LITE_UPDATE_CHECK=off` coupe la
+  vérification. [Détails](/fr/docs/installation#mettre-à-jour)
+- **Une spec OpenAPI pour l’API de Lite.** L’API qu’appelle le tableau de bord est décrite dans
+  une spec OpenAPI 3.1 : votre Lite la sert sur `/openapi.json`, avec une référence interactive sur
+  `/api/docs`, et ce site publie celle de la dernière version sur
+  [`/openapi.json`](https://lite.spunto.net/openapi.json) et [`/api`](https://lite.spunto.net/api/).
+  [Détails](/fr/docs/api)
+
+### Amélioré
+
+- **Resources mène à qui possède quoi.** Dans la liste **Volumes**, le propriétaire d’un volume
+  mène maintenant à son worker, à la tâche que porte ce worker et à son projet ; sous
+  **Containers**, la tâche de chaque worker s’affiche sous son nom et s’ouvre d’un clic.
+
 ## 2026-11-27
 
 **Les intégrations GitHub et GitLab, et les tâches de votre Lite sur votre téléphone**

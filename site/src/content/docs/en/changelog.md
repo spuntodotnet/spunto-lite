@@ -9,6 +9,27 @@ What changed in Lite, newest first. Everything listed here is in the `latest` im
 it is dated: to get it, [upgrade](/docs/installation#upgrade) — same volumes, same key, nothing to
 migrate by hand.
 
+## 2026-12-01
+
+**Lite tells you when a new version is out, and its API has a published spec**
+
+### New
+
+- **New version available.** Lite now checks, at start and every six hours, which image is the
+  latest, and the bottom of the sidebar says **New version available** when yours is behind, with
+  a link to the upgrade steps. The version you run (its short commit) shows there too.
+  `SPUNTO_LITE_UPDATE_CHECK=off` turns the check off. [Details](/docs/installation#upgrade)
+- **An OpenAPI spec for Lite's API.** The API the dashboard calls is described in an OpenAPI 3.1
+  spec: your Lite serves it at `/openapi.json`, with an interactive reference at `/api/docs`, and
+  this site publishes the latest version's at [`/openapi.json`](https://lite.spunto.net/openapi.json)
+  and [`/api`](https://lite.spunto.net/api/). [Details](/docs/api)
+
+### Improved
+
+- **Resources links to who owns what.** In the **Volumes** list, a volume's owner now links to
+  its worker, the task that worker carries, and its project; under **Containers**, each worker's
+  task shows under its name and opens it.
+
 ## 2026-11-27
 
 **GitHub and GitLab integrations, and your Lite's tasks on your phone**
