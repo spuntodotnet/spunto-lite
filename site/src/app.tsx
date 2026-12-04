@@ -39,9 +39,12 @@ for (const locale of ["en", "fr"] as const) {
 function renderDoc(c: Context, locale: Locale, slug: string) {
   const doc = docOf(locale, slug)
   if (!doc) return c.notFound()
+  // A page of documentation is plain HTML (`js: false`, Boiler 0.14): no JavaScript to download, like the Astro site
+  // was. Its links load the next page for real; the theme toggle works by the layout's inline script.
   return c.render(<DocPage locale={locale} doc={doc} />, {
     title: `${doc.data.title} — ${locale === "fr" ? "Doc Spunto Lite" : "Spunto Lite docs"}`,
     description: doc.data.description,
+    js: false,
   })
 }
 
