@@ -16,11 +16,25 @@ npm run build    # → dist/
 
 | What | Where |
 |---|---|
-| Home page (en + fr copy) | `src/components/Landing.tsx` |
+| Home page (en + fr words, sections, figures) | `src/home.ts` — drawn by `src/components/Home.tsx` |
 | Docs pages | `src/content/docs/en/*.md`, `src/content/docs/fr/*.md` — same file name in both |
 | Docs sidebar | each page's frontmatter: `group` (`start`, `use`, `agents`, `operate`) and `order` |
 | Nav, footer, UI strings | `src/components/`, `src/lib/i18n.ts` |
 | Prose styles | `src/styles/global.css` |
+
+## The home page
+
+The home (`/` and `/fr`) is an edition in the vocabulary of the brand kit (`@spunto/brand-kit/home`), kept
+here in `src/home.ts`: change its words (both languages), its sections or its figures there, no release of
+the kit needed. The kit only draws the sections (`HomeEditionView`), the 3D scenes and the `lite` paint; its
+own editions for Lite are examples. Write internal links without `/fr` (`/docs/installation`):
+`src/components/Home.tsx` adds it in French. A figure is written whole, with its source
+(`{ id, value: {en, fr}, label: {en, fr}, source }`).
+
+`npm run build` (and `npm run dev`) runs it through the kit's `checkEdition` (`scripts/check-home.ts`,
+called from `astro.config.mjs`): every word in both languages, every figure sourced, real modules and
+screens, links that are paths or https. An error fails the build — the CI's too (`site.yml`); `astro dev`
+prints it when it starts.
 
 ## Writing docs
 
