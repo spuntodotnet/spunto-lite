@@ -1,8 +1,10 @@
 name: Site (lite.spunto.net)
 
-# Builds the static site in `site/` (Astro: the product page and the user docs) and publishes
-# it on GitHub Pages, served at lite.spunto.net (`site/public/CNAME`). Pull requests only build
-# it, so a broken page or a dead content schema fails before the merge. docker.yml also runs it
+# Builds the site in `site/` (Spunto Boiler: the product page and the user docs), exported as static
+# files to `site/dist/static`, and publishes them on GitHub Pages, served at lite.spunto.net
+# (`site/public/CNAME`). Pages are `<path>/index.html` and `404.html` answers the rest: GitHub Pages
+# serves them as it served Astro's. Pull requests only build it, so a broken page, a dead link
+# or a docs frontmatter that doesn't hold fails before the merge. docker.yml also runs it
 # once a new image is pushed, so `/latest.json` — what a running Lite checks — names it.
 
 on:
@@ -28,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # /latest.json names the last commit an image was built from (src/pages/latest.json.ts).
+          # /latest.json names the last commit an image was built from (the `/latest.json` route of src/app.tsx).
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
@@ -36,10 +38,11 @@ jobs:
           cache: npm
           cache-dependency-path: site/package-lock.json
       - run: npm ci
+      - run: npm run typecheck
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site/dist
+          path: site/dist/static
 
   deploy:
     if: github.event_name != 'pull_request'

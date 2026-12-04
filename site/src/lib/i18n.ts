@@ -4,10 +4,14 @@ export const REPO_URL = "https://github.com/spuntodotnet/spunto-lite"
 export const IMAGE = "ghcr.io/spuntodotnet/spunto-lite"
 export const SPUNTO_URL = "https://spunto.net"
 
-/** A path of this site in a language: English has no prefix, French lives under /fr. */
+/** A path of this site in a language: English has no prefix, French lives under /fr (`/` → `/fr/`). */
 export function lhref(locale: Locale, path: string): string {
-  if (locale === "en") return path
-  return path === "/" ? "/fr" : `/fr${path}`
+  return locale === "en" ? path : `/fr${path}`
+}
+
+/** The language of a path of this site. */
+export function localeOf(path: string): Locale {
+  return /^\/fr(\/|$)/.test(path) ? "fr" : "en"
 }
 
 /** The same page in the other language. */
