@@ -107,12 +107,12 @@ html {
 }
 /* Shiki inlines the light theme and carries the dark one in --shiki-dark*
    variables; switch to those under `.dark` (inline styles need !important). */
-.dark .prose .astro-code,
-.dark .prose .astro-code span {
+.dark .prose .shiki,
+.dark .prose .shiki span {
   color: var(--shiki-dark) !important;
   background-color: var(--shiki-dark-bg) !important;
 }
-.dark .prose .astro-code span {
+.dark .prose .shiki span {
   background-color: transparent !important;
 }
 .prose blockquote {

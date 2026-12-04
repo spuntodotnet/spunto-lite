@@ -3,7 +3,7 @@
 // figures — written whole, each with its source. The kit only provides the sections and how they are drawn (hero,
 // roster, ways, command, compare, faq, family, cta…: `HomeSection`), the 3D modules (`scene`) and the `lite` paint.
 // The build runs it through the kit's `checkEdition` (both languages, sources, real modules): an error stops it
-// (astro.config.mjs, scripts/check-home.ts). Internal links are written without `/fr`: components/Home.tsx adds it.
+// (vite.config.ts, scripts/check-home.ts). Internal links are written without `/fr`: components/Home.tsx adds it.
 // `*stars*`: the words in the signal colour.
 
 import type { HomeEdition } from "@spunto/brand-kit/home"

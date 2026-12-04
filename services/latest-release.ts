@@ -2,7 +2,7 @@ import { liteVersion } from "./telemetry"
 
 /**
  * « New version available » (the sidebar's footer): lite.spunto.net publishes the latest image as
- * `/latest.json` (site/src/pages/latest.json.ts), and Lite compares it with the revision it was
+ * `/latest.json` (site/src/app.tsx), and Lite compares it with the revision it was
  * built from. Read once at boot, then every CHECK_INTERVAL_MS. Only says so: updating is still the
  * user's `docker pull` (docs: Installation → Upgrade). `SPUNTO_LITE_UPDATE_CHECK=off` turns it off.
  */
