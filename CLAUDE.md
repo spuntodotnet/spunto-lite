@@ -1,9 +1,10 @@
 # spunto-lite
 
 Plan de contrôle local de Spunto : une app Next.js (serveur `server.ts`) qui crée des workers Docker sur le socket de
-la machine. Architecture et usage : `README.md` ; le site et la doc utilisateur : `site/` ; l'outillage de l'agent
-(vérifications, e2e, outils `browser_*`) : `docs/dev-workflow.md`. Distribué en image Docker (`Dockerfile`, publiée
-sur GHCR par `.github/workflows/docker.yml`) : c'est elle, le build.
+la machine. Architecture et usage : `README.md` ; le site et la doc utilisateur : `site/` (sa home se change dans
+`site/src/home.ts`, plus dans le brand kit) ; l'outillage de l'agent (vérifications, e2e, outils `browser_*`) :
+`docs/dev-workflow.md`. Distribué en image Docker (`Dockerfile`, publiée sur GHCR par
+`.github/workflows/docker.yml`) : c'est elle, le build.
 
 ## Faire tourner (worker Spunto)
 

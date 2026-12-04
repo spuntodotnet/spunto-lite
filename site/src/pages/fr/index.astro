@@ -1,6 +1,6 @@
 ---
 import Base from "../../layouts/Base.astro"
-import { ProductHome } from "@spunto/brand-kit/home"
+import { Home } from "../../components/Home"
 ---
 
 <Base
@@ -9,7 +9,6 @@ import { ProductHome } from "@spunto/brand-kit/home"
   title="Spunto Lite — environnements de dev et sandboxes d’agents auto-hébergés, dans un conteneur"
   description="Spunto Lite est un plan de contrôle sous licence MIT que vous faites tourner sur votre machine : projets à la devcontainer, espaces de travail Docker jetables avec un IDE dans le navigateur, terminal persistant, services partagés, et agents de code (Claude Code, Codex, Mistral Vibe) que vous relisez avant d’accepter. Un conteneur, votre socket Docker, aucun compte."
 >
-  <!-- The page is the brand kit's published edition for Lite (PUBLISHED.lite in coderhammer/spunto,
-       packages/brand-kit/src/home/editions.ts): bump @spunto/brand-kit to change it. -->
-  <ProductHome product="lite" locale="fr" client:visible />
+  <!-- The home is ours: src/home.ts (an edition drawn by the brand kit's sections) — change it there. -->
+  <Home locale="fr" client:visible />
 </Base>
