@@ -8,6 +8,7 @@ export function SiteNav({ locale, path, overDark, wide }: { locale: Locale; path
   const t = UI[locale]
   const other: Locale = locale === "en" ? "fr" : "en"
   const inDocs = /^(\/fr)?\/docs(\/|$)/.test(path)
+  const inChangelog = /^(\/fr)?\/changelog(\/|$)/.test(path)
   return (
     <NavHeader overDark={overDark}>
       <div className={`mx-auto flex h-16 items-center justify-between gap-4 px-5 md:px-10 ${wide ? "max-w-7xl" : "max-w-6xl"}`}>
@@ -24,6 +25,12 @@ export function SiteNav({ locale, path, overDark, wide }: { locale: Locale; path
             className={`rounded-md px-3 py-1.5 transition-colors hover:text-foreground ${OVER_DARK_HOVER}${inDocs ? " text-foreground" : ""}`}
           >
             {t.docs}
+          </a>
+          <a
+            href={lhref(locale, "/changelog/")}
+            className={`hidden rounded-md px-3 py-1.5 transition-colors hover:text-foreground sm:inline ${OVER_DARK_HOVER}${inChangelog ? " text-foreground" : ""}`}
+          >
+            {t.changelog}
           </a>
           <a href={REPO_URL} className={`hidden rounded-md px-3 py-1.5 transition-colors hover:text-foreground sm:inline ${OVER_DARK_HOVER}`}>
             {t.github}

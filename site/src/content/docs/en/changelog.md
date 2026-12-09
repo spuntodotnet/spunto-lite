@@ -5,7 +5,7 @@ group: operate
 order: 4
 ---
 
-What changed in Lite, newest first. Everything listed here is in the `latest` image from the day
+Newest first. Everything listed here is in the `latest` image from the day
 it is dated: to get it, [upgrade](/docs/installation#upgrade) — same volumes, same key, nothing to
 migrate by hand.
 

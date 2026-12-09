@@ -40,7 +40,11 @@ export type Doc = {
 
 const sources = import.meta.glob<string>("../content/docs/*/*.md", { query: "?raw", import: "default", eager: true })
 
-const all: Doc[] = Object.entries(sources).map(([file, source]) => {
+// The changelog is written next to the docs (`content/docs/<locale>/changelog.md`, where the weekly entries have always
+// gone) but is a page of its own, `/changelog/` (pages/ChangelogPage.tsx): not in the docs' sidebar nor at /docs/.
+export const CHANGELOG = "changelog"
+
+const parsed: Doc[] = Object.entries(sources).map(([file, source]) => {
   const id = file.slice("../content/docs/".length, -".md".length)
   const [locale, slug] = id.split("/") as [Locale, string]
   const yaml = /^---\n([\s\S]*?)\n---/.exec(source)?.[1] ?? ""
@@ -48,6 +52,13 @@ const all: Doc[] = Object.entries(sources).map(([file, source]) => {
   if (!data.success) throw new Error(`src/content/docs/${id}.md: ${z.prettifyError(data.error)}`)
   return { id, locale, slug, data: data.data }
 })
+const all = parsed.filter((d) => d.slug !== CHANGELOG)
+
+/** The changelog of a language: its frontmatter and its markdown. */
+export function changelogOf(locale: Locale): { data: Doc["data"]; source: string } {
+  const doc = parsed.find((d) => d.locale === locale && d.slug === CHANGELOG)!
+  return { data: doc.data, source: sources[`../content/docs/${doc.id}.md`]! }
+}
 
 /** A language's pages, in reading order: by group, then by `order`. */
 export function docsFor(locale: Locale): Doc[] {
@@ -87,6 +98,11 @@ const processor = unified()
   .use(rehypeStringify)
 
 const rendered = new Map<string, Promise<{ html: string; headings: Heading[] }>>()
+
+/** A piece of markdown's HTML, with the docs' processing (links, highlighting). */
+export async function renderMarkdown(source: string): Promise<string> {
+  return (await render(source)).html
+}
 
 /** A page's HTML and its headings (for "On this page"). */
 export function renderDoc(doc: Doc) {

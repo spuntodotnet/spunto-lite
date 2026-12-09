@@ -5,7 +5,7 @@ group: operate
 order: 4
 ---
 
-Ce qui change dans Lite, du plus récent au plus ancien. Tout ce qui est listé ici est dans l’image
+Du plus récent au plus ancien. Tout ce qui est listé ici est dans l’image
 `latest` à partir du jour indiqué : pour l’avoir, [mettez Lite à jour](/fr/docs/installation#mettre-à-jour),
 mêmes volumes, même clé, rien à migrer à la main.
 
