@@ -11113,6 +11113,14 @@
           "appName": {
             "type": "string"
           },
+          "icon": {
+            "description": "The mark its manifest declares (`github`, `claude`…) — what `TaskDetails`' `renderAppIcon` draws.",
+            "type": "string"
+          },
+          "accent": {
+            "description": "The app's colour (a CSS colour), tinting its square in the dock.",
+            "type": "string"
+          },
           "title": {
             "description": "The block's heading — « Pull requests », « Claude Code ».",
             "type": "string"
@@ -11209,6 +11217,39 @@
           "label"
         ]
       },
+      "TaskAppTileDetail": {
+        "description": "One line inside an app's row: a tool, its description, a badge or two (« read-only »).",
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "tone": {
+                  "$ref": "#/components/schemas/TaskAppTileTone"
+                }
+              },
+              "required": [
+                "label",
+                "tone"
+              ]
+            }
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
       "TaskAppTileFact": {
         "description": "« Claude Code → 2.1.310 ». `copy`: the value is something to paste (an id).",
         "type": "object",
@@ -11290,6 +11331,13 @@
                 "label",
                 "tone"
               ]
+            }
+          },
+          "details": {
+            "description": "What the row unfolds to on a click — an MCP server's tools.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskAppTileDetail"
             }
           },
           "actions": {
