@@ -2,7 +2,8 @@
 
 Plan de contrôle local de Spunto : une app Next.js (serveur `server.ts`) qui crée des workers Docker sur le socket de
 la machine. Architecture et usage : `README.md` ; le site et la doc utilisateur : `site/` (Spunto Boiler exporté en
-fichiers statiques, `site/README.md` ; sa home se change dans `site/src/home.ts`, plus dans le brand kit) ;
+fichiers statiques, `site/README.md` ; sa home est du JSX fait des blocs de `@spunto/design-system/marketing`, `site/src/pages/HomePage.tsx`, ses mots dans
+`site/src/home/copy.ts` et ses chiffres sourcés dans `site/src/home/facts.ts`) ;
 l'outillage de l'agent (vérifications, e2e, outils `browser_*`) :
 `docs/dev-workflow.md`. Distribué en image Docker (`Dockerfile`, publiée sur GHCR par
 `.github/workflows/docker.yml`) : c'est elle, le build.

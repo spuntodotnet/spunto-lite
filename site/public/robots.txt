@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://lite.spunto.net/sitemap-index.xml
+Sitemap: https://lite.spunto.net/sitemap.xml

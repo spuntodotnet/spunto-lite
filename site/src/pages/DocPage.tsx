@@ -12,7 +12,7 @@ export async function DocPage({ locale, doc }: { locale: Locale; doc: Doc }) {
   const toc = headings.filter((h) => h.depth === 2 || h.depth === 3)
   const editUrl = `${REPO_URL}/edit/main/site/src/content/docs/${doc.id}.md`
   return (
-    <div className="mx-auto max-w-7xl px-5 pt-16 md:px-10">
+    <div className="mx-auto max-w-7xl px-5 md:px-10">
       <div className="grid gap-10 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_13rem]">
         {/* ── Sidebar ─────────────────────────────────────────── */}
         <aside className="lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:overflow-y-auto lg:py-10">

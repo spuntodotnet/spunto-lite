@@ -25,7 +25,7 @@ export async function ChangelogPage({ locale }: { locale: Locale }) {
   )
   const format = new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "en-US", { dateStyle: "long", timeZone: "UTC" })
   return (
-    <main className="mx-auto max-w-6xl px-5 pb-24 pt-28 md:px-10">
+    <main className="mx-auto max-w-6xl px-5 pb-24 pt-12 md:px-10">
       <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-primary">{t.changelog}</p>
       <h1 className="mt-3 font-display text-4xl font-bold tracking-tight md:text-5xl">{t.changelogTitle}</h1>
       <p className="mt-4 max-w-[60ch] text-lg text-muted-foreground">{t.changelogLead}</p>

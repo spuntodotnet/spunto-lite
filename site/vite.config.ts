@@ -2,13 +2,14 @@ import boiler from "@spunto/boiler/vite"
 import tailwindcss from "@tailwindcss/vite"
 import { readdirSync } from "node:fs"
 import { defineConfig, runnerImport, type Plugin } from "vite"
+import { SITE_URL } from "./src/lib/site"
 
-// The brand kit and the design system ship TypeScript source: the server builds (and the check below) compile them
-// instead of leaving them to Node.
+// The brand kit and the design system ship TypeScript source: the server builds compile them instead of leaving them
+// to Node.
 const sources = ["@spunto/brand-kit", "@spunto/design-system"]
 
-// The home (src/home.ts) through the kit's check (`checkEdition`: both languages, sourced figures, real modules,
-// links that are paths or https): an error stops `vite build` — the CI's too (site.yml) —, `vite` (dev) prints it.
+// The home's words and figures (src/home/check.ts: both languages, every figure sourced, links that are paths or
+// https) — what `npm test` checks too: an error stops `vite build` — the CI's too (site.yml) —, `vite` (dev) prints it.
 function homeCheck(): Plugin {
   let checked = false
   return {
@@ -17,14 +18,13 @@ function homeCheck(): Plugin {
       // the build runs this hook once per environment (rsc, ssr, client): check once
       if (checked) return
       checked = true
-      const { module } = await runnerImport<typeof import("./scripts/check-home")>("./scripts/check-home.ts", {
+      const { module } = await runnerImport<typeof import("./src/home/check")>("./src/home/check.ts", {
         root: import.meta.dirname,
         configFile: false,
-        ssr: { noExternal: sources },
       })
-      for (const i of module.issues) {
-        const message = `src/home.ts${i.section ? ` (section ${i.section})` : ""}: ${i.message}`
-        if (i.level === "error" && this.meta.watchMode === false) this.error(`the home fails the brand kit's check: ${message}`)
+      for (const i of module.checkHome()) {
+        const message = `src/home (${i.path}): ${i.message}`
+        if (this.meta.watchMode === false) this.error(`the home doesn't hold: ${message}`)
         else this.warn(message)
       }
     },
@@ -50,7 +50,9 @@ export default defineConfig({
     homeCheck(),
     boiler({
       allowedHosts: true,
-      export: { paths: docsPaths },
+      // Pages rendered as requests to the production origin: an absolute address the site writes (canonical, og:image)
+      // is its own, followed by the export — an og:image that isn't a file of the build fails it.
+      export: { origin: SITE_URL, paths: docsPaths },
       // Not pages of the layout — the API reference (Scalar's own HTML), the JSON files, the changelog's old address —:
       // a link to one loads it, instead of asking first for a payload it doesn't have.
       reload: ["/api", "/openapi.json", "/latest.json", "/docs/changelog", "/fr/docs/changelog"],
