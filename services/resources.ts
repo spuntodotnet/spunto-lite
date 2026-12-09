@@ -2,8 +2,18 @@ import { readFileSync, writeFileSync, renameSync } from "node:fs"
 import { join } from "node:path"
 import { db } from "../db/index"
 import { workers, projects, services, tasks } from "../db/schema"
-import { getContainerStats, listAllContainers, listAllImages, listAllVolumes, measureVolumeSizes } from "../lib/docker"
-import type { ListedContainer } from "../lib/docker"
+import {
+  getContainerStats,
+  listAllContainers,
+  listAllImages,
+  listAllNetworks,
+  listAllVolumes,
+  measureVolumeSizes,
+  removeNetworkLeavingIt,
+  selfContainerId,
+  SHARED_NETWORK_NAME,
+} from "../lib/docker"
+import type { ListedContainer, ListedNetwork } from "../lib/docker"
 import { DATA_DIR } from "../lib/env"
 import { track } from "../lib/telemetry"
 import { parseSharedVolumeName, sharedVolumeName } from "../lib/shared-volumes"
@@ -96,6 +106,48 @@ export type ImageResource = {
   version: number | null
 }
 
+export type NetworkResource = {
+  id: string
+  name: string
+  driver: string
+  subnets: string[]
+  /**
+   * `worker`: a worker's own network (`mp-worker-<id>-net`); `shared`: the one workers and shared
+   * services meet on; `system`: Docker's `bridge`, `host`, `none`; `other`: anything else on the
+   * daemon — another compose project's, Lite's own.
+   */
+  kind: "worker" | "shared" | "system" | "other"
+  /** Running containers on it, Lite itself left out. */
+  running: string[]
+  /** Stopped containers that will join it when they start. */
+  stopped: string[]
+  /** Lite is on it (to proxy the worker): it leaves before removing it. */
+  lite: boolean
+  /** `worker` networks: whose, and its state — null when the worker is gone (deleted, other install). */
+  workerId: string | null
+  workerName: string | null
+  workerState: string | null
+  projectId: string | null
+  projectName: string | null
+  taskId: string | null
+  taskTitle: string | null
+  /** The compose project it belongs to, if any (`com.docker.compose.project`). */
+  composeProject: string | null
+  /**
+   * What "Prune unused networks" removes: no running container on it (Lite aside, on a worker's
+   * network). A stopped worker's network is one — it is recreated when the worker starts.
+   */
+  unused: boolean
+  createdAt: string | null
+}
+
+/** `POST /api/resources/networks/prune`: the networks removed, those Docker refused, the overview after. */
+export type NetworkPruneResult = {
+  removed: string[]
+  failed: { name: string; error: string }[]
+  overview: ResourcesOverview
+}
+
 /** How old each background measurement is, so the page can say so. */
 export type ResourcesFreshness = {
   /** When CPU/memory were last sampled. Null until the first sample. */
@@ -122,11 +174,15 @@ export type ResourcesOverview = {
     volumesSizeBytes: number
     imagesCount: number
     imagesSizeBytes: number
+    /** Null when the daemon didn't list them. */
+    networksCount: number | null
+    networksUnused: number
   }
   workers: WorkerResource[]
   services: ServiceResource[]
   volumes: VolumeResource[]
   images: ImageResource[]
+  networks: NetworkResource[]
 }
 
 // ─── Background measurements ─────────────────────────────────────────────────
@@ -263,6 +319,112 @@ const SERVICE_VOLUME_RE = /^mp-svc-([a-z0-9]{12})-(.+)$/
 // with `imageRefFor` (services/workers.ts); `isProjectImageRef` from @spunto/build/naming cannot
 // be used here, as it predates the suffix and rejects every tag this release produces.
 const PROJECT_IMAGE_RE = /^mp-proj-(.+?):v(\d+)(?:-r\d+)?$/
+// mp-worker-<workerId>-net — workerNetworkName() of @spunto/build/naming.
+const WORKER_NETWORK_RE = /^mp-worker-(.+)-net$/
+// Docker's own: never removable, `docker network prune` leaves them too.
+const SYSTEM_NETWORKS = new Set(["bridge", "host", "none"])
+
+type NetworkOwner = {
+  workerName: string
+  workerState: string
+  projectId: string
+  projectName: string
+  taskId: string | null
+  taskTitle: string | null
+}
+
+/**
+ * Every network on the daemon, with who is on it and whose it is. One network per worker is what
+ * runs Docker out of address pools ("all predefined address pools have been fully subnetted"):
+ * the defaults hold about thirty, and a stopped worker keeps its network.
+ */
+function describeNetworks(
+  list: ListedNetwork[],
+  containers: ListedContainer[],
+  ownerOf: (workerId: string) => NetworkOwner | null,
+): NetworkResource[] {
+  const self = selfContainerId()
+  const isSelf = (id: string) => !!self && id.startsWith(self)
+  const on = new Map<string, { running: string[]; stopped: string[]; lite: boolean }>()
+  for (const c of containers) {
+    for (const n of c.networks) {
+      // By id when the container knows it, else by name: a stopped container may still point at a
+      // network that was removed and created again under the same name.
+      const key = list.some((x) => x.id === n.id) ? n.id : (list.find((x) => x.name === n.name)?.id ?? null)
+      if (!key) continue
+      const entry = on.get(key) ?? { running: [], stopped: [], lite: false }
+      if (isSelf(c.id)) entry.lite = true
+      else if (c.state === "running") entry.running.push(c.name)
+      else entry.stopped.push(c.name)
+      on.set(key, entry)
+    }
+  }
+  const rank = { worker: 0, other: 1, shared: 2, system: 3 }
+  return list
+    .map((n): NetworkResource => {
+      const use = on.get(n.id) ?? { running: [], stopped: [], lite: false }
+      const workerId = n.name.match(WORKER_NETWORK_RE)?.[1] ?? null
+      const kind: NetworkResource["kind"] = SYSTEM_NETWORKS.has(n.name)
+        ? "system"
+        : n.name === SHARED_NETWORK_NAME
+          ? "shared"
+          : workerId
+            ? "worker"
+            : "other"
+      const owner = workerId ? ownerOf(workerId) : null
+      return {
+        id: n.id,
+        name: n.name,
+        driver: n.driver,
+        subnets: n.subnets,
+        kind,
+        ...use,
+        workerId,
+        workerName: owner?.workerName ?? null,
+        workerState: owner?.workerState ?? null,
+        projectId: owner?.projectId ?? null,
+        projectName: owner?.projectName ?? null,
+        taskId: owner?.taskId ?? null,
+        taskTitle: owner?.taskTitle ?? null,
+        composeProject: n.labels["com.docker.compose.project"] ?? null,
+        // The shared network is infrastructure (lib/docker.ts): services and workers join it at
+        // start without recreating it, so it stays even when nothing runs on it.
+        // Lite leaves a worker's network before removing it, never another one: that is its own.
+        unused: use.running.length === 0 && (kind === "worker" || (kind === "other" && !use.lite)),
+        createdAt: n.created || null,
+      }
+    })
+    .sort((a, b) => Number(b.unused) - Number(a.unused) || rank[a.kind] - rank[b.kind] || a.name.localeCompare(b.name))
+}
+
+/**
+ * Removes every unused network (`unused` above) — `docker network prune`, plus the networks of
+ * stopped workers, which Lite stays on and so keeps from being pruned. Read again from the daemon
+ * at call time: a network a worker joined since the page loaded is left alone.
+ */
+export async function pruneUnusedNetworks(): Promise<Omit<NetworkPruneResult, "overview">> {
+  const started = Date.now()
+  const [list, containers] = await Promise.all([listAllNetworks(), listAllContainers()])
+  const unused = describeNetworks(list, containers, () => null).filter((n) => n.unused)
+  const removed: string[] = []
+  const failed: { name: string; error: string }[] = []
+  for (const n of unused) {
+    try {
+      await removeNetworkLeavingIt(n.id)
+      removed.push(n.name)
+    } catch (err) {
+      failed.push({ name: n.name, error: err instanceof Error ? err.message : String(err) })
+    }
+  }
+  track("resources.networks_pruned", {
+    duration_ms: Date.now() - started,
+    networks: list.length,
+    removed: removed.length,
+    removed_workers: unused.filter((n) => n.kind === "worker" && removed.includes(n.name)).length,
+    failed: failed.length,
+  })
+  return { removed, failed }
+}
 
 /**
  * Reconciles every worker's and service's DB state against the daemon's container list (one
@@ -289,11 +451,12 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
   }
   const m = measurements()
 
-  const [containers, volumeList, imageList] = await Promise.all([
+  const [containers, volumeList, imageList, networkList] = await Promise.all([
     // Null when the daemon didn't answer: the stored states are then shown as they are.
     listAllContainers().catch((): ListedContainer[] | null => null),
     listAllVolumes().catch(() => []),
     listAllImages().catch(() => []),
+    listAllNetworks().catch((): ListedNetwork[] | null => null),
   ])
   const containerById = new Map((containers ?? []).map((c) => [c.id, c]))
   // A container sampled before it was stopped keeps no stale bars: stats only for running ones.
@@ -446,6 +609,13 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
     )
     .sort((a, b) => b.sizeBytes - a.sizeBytes)
 
+  const networks = describeNetworks(networkList ?? [], containers ?? [], (workerId) => {
+    const w = workerById.get(workerId)
+    return w
+      ? { workerName: w.name, workerState: w.state, projectId: w.projectId, projectName: w.projectName, taskId: w.taskId, taskTitle: w.taskTitle }
+      : null
+  })
+
   const running = live.filter((w) => w.running)
   const runningServices = liveServices.filter((s) => s.running)
   const knownSize = (n: number) => (n >= 0 ? n : 0)
@@ -474,10 +644,13 @@ export async function getResourcesOverview(): Promise<ResourcesOverview> {
       volumesSizeBytes: volumes.reduce((s, v) => s + knownSize(v.sizeBytes), 0),
       imagesCount: images.length,
       imagesSizeBytes: images.reduce((s, i) => s + knownSize(i.sizeBytes), 0),
+      networksCount: networkList ? networkList.length : null,
+      networksUnused: networks.filter((n) => n.unused).length,
     },
     workers: live.sort((a, b) => Number(b.running) - Number(a.running) || a.name.localeCompare(b.name)),
     services: liveServices.sort((a, b) => Number(b.running) - Number(a.running) || a.slug.localeCompare(b.slug)),
     volumes,
     images,
+    networks,
   }
 }

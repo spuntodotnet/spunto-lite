@@ -39,10 +39,17 @@ function countByState(table: typeof workers | typeof services | typeof tasks, pr
   return out
 }
 
-function heartbeat() {
+async function heartbeat() {
+  // Every worker has a network of its own, and Docker's default pools hold about thirty: the count
+  // says how close an install is to "all predefined address pools have been fully subnetted".
+  const networks = await docker
+    .listNetworks()
+    .then((l) => l.length)
+    .catch(() => null)
   try {
     track("lite.heartbeat", {
       uptime_s: Math.round(process.uptime()),
+      docker_networks: networks,
       projects: db.select({ n: sql<number>`count(*)` }).from(projects).get()?.n ?? 0,
       ...countByState(workers, "workers"),
       ...countByState(services, "services"),
@@ -75,7 +82,7 @@ export function startUsageTelemetry(): void {
         docker_mem_mb: typeof info?.MemTotal === "number" ? Math.round(info.MemTotal / 1024 / 1024) : null,
         docker_driver: (info?.Driver as string) ?? null,
       })
-      heartbeat()
+      void heartbeat()
     })
-  setInterval(heartbeat, HEARTBEAT_INTERVAL_MS).unref?.()
+  setInterval(() => void heartbeat(), HEARTBEAT_INTERVAL_MS).unref?.()
 }

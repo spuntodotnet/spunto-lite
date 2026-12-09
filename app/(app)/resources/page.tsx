@@ -1,6 +1,8 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
+import { toast } from "@spunto/design-system"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   Activity,
@@ -14,11 +16,21 @@ import {
   ChevronRight,
   RefreshCw,
   Server,
+  Network,
+  Eraser,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { api } from "@/lib/api"
-import type { ResourcesFreshness, ResourcesOverview, ServiceResource, WorkerResource } from "@/lib/types"
+import type {
+  NetworkPruneResult,
+  NetworkResource,
+  ResourcesFreshness,
+  ResourcesOverview,
+  ServiceResource,
+  WorkerResource,
+} from "@/lib/types"
 import { Button } from "@/components/ui/button"
+import { ConfirmDialog } from "@/components/confirm-dialog"
 import { workerBaseUrl } from "@/lib/worker-url"
 import { cfgFor, ResourceBars, formatRelativeTime } from "@/components/worker-card"
 
@@ -236,6 +248,178 @@ function Freshness({ f, onMeasure, pending }: { f: ResourcesFreshness; onMeasure
   )
 }
 
+// ─── Docker networks ─────────────────────────────────────────────────────────
+
+const NETWORK_KIND_LABEL: Record<NetworkResource["kind"], string> = {
+  worker: "Worker",
+  shared: "Shared (services)",
+  system: "Docker",
+  other: "Other",
+}
+
+/**
+ * Docker's default address pools (172.17–31.0.0/16 and 192.168.0.0/16 cut in /20) make about
+ * thirty networks, and every worker takes one: past that, a new worker fails with "all predefined
+ * address pools have been fully subnetted".
+ */
+const DEFAULT_POOL_NETWORKS = 30
+
+function NetworkOwner({ n }: { n: NetworkResource }) {
+  if (n.kind === "worker") {
+    if (!n.projectId) return <span className="text-muted-foreground">deleted worker</span>
+    const cfg = cfgFor(n.workerState ?? "stopped")
+    return (
+      <span className="flex items-center gap-1.5 min-w-0">
+        <span className={cn("h-2 w-2 rounded-full shrink-0", cfg.dotClass)} title={cfg.label} />
+        <Link href={`/projects/${n.projectId}/workers/${n.workerId}`} className="shrink-0 hover:text-primary">
+          {n.workerName ?? n.workerId}
+        </Link>
+        {n.taskId && (
+          <>
+            <span className="text-muted-foreground/40">·</span>
+            <Link
+              href={`/projects/${n.projectId}/tasks/${n.taskId}`}
+              className="truncate max-w-[260px] text-muted-foreground hover:text-primary"
+              title={n.taskTitle ?? undefined}
+            >
+              {n.taskTitle}
+            </Link>
+          </>
+        )}
+        <span className="text-muted-foreground/40">·</span>
+        <Link href={`/projects/${n.projectId}`} className="shrink-0 text-muted-foreground hover:text-primary">
+          {n.projectName}
+        </Link>
+      </span>
+    )
+  }
+  if (n.composeProject) return <span className="text-muted-foreground">compose · {n.composeProject}</span>
+  return <span className="text-muted-foreground">—</span>
+}
+
+function NetworksSection({ data }: { data: ResourcesOverview }) {
+  const qc = useQueryClient()
+  const [confirming, setConfirming] = useState(false)
+  const prune = useMutation({
+    mutationFn: () => api.post<NetworkPruneResult>("/api/resources/networks/prune"),
+    onSuccess: (r) => {
+      qc.setQueryData(["resources"], r.overview)
+      if (r.failed.length > 0) toast.error(`${r.removed.length} removed, ${r.failed.length} refused: ${r.failed[0].error}`)
+      else toast.success(r.removed.length === 0 ? "No unused network" : `${r.removed.length} network${r.removed.length === 1 ? "" : "s"} removed`)
+    },
+    onError: (e: unknown) => toast.error((e as Error).message),
+  })
+  const unused = data.networks.filter((n) => n.unused)
+  const ofWorkers = unused.filter((n) => n.kind === "worker").length
+  const count = data.totals.networksCount
+  const crowded = count !== null && count >= DEFAULT_POOL_NETWORKS - 5
+
+  return (
+    <section>
+      <div className="flex items-center justify-between gap-3 mb-3">
+        <div className="flex items-center gap-2">
+          <h2 className="text-sm font-medium text-muted-foreground">Docker networks</h2>
+          <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-muted text-[11px] text-muted-foreground tabular-nums">
+            {count ?? "—"}
+          </span>
+        </div>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 px-2.5 text-xs"
+          disabled={unused.length === 0 || prune.isPending}
+          onClick={() => setConfirming(true)}
+        >
+          <Eraser className="size-3.5" /> {prune.isPending ? "Pruning…" : `Prune unused networks (${unused.length})`}
+        </Button>
+      </div>
+      <p className={cn("text-xs mb-3", crowded ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground")}>
+        Every worker gets a network of its own, and Docker&apos;s default address pools hold about {DEFAULT_POOL_NETWORKS}.
+        Once they are used up, new workers fail with <span className="font-mono">all predefined address pools have been fully subnetted</span>.
+        A stopped worker keeps its network: pruning frees it, and it is recreated when the worker starts again.
+      </p>
+      {count === null ? (
+        <EmptyState icon={Network} text="Docker didn't list its networks." />
+      ) : (
+        <div className="overflow-hidden rounded-xl border border-border">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-border bg-muted/30 text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <th className="px-4 py-2 font-medium">Network</th>
+                <th className="px-4 py-2 font-medium">Type</th>
+                <th className="px-4 py-2 font-medium">Worker · task · project</th>
+                <th className="px-4 py-2 font-medium text-right">Containers</th>
+                <th className="px-4 py-2 font-medium text-center">In use</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.networks.map((n) => (
+                <tr key={n.id} className="border-b border-border/50 last:border-0">
+                  <td className="px-4 py-2 max-w-[260px]">
+                    <div className="font-mono text-[11px] text-muted-foreground truncate" title={n.name}>
+                      {n.name}
+                    </div>
+                    {n.subnets.length > 0 && <div className="font-mono text-[10px] text-muted-foreground/70">{n.subnets.join(", ")}</div>}
+                  </td>
+                  <td className="px-4 py-2 text-xs">{NETWORK_KIND_LABEL[n.kind]}</td>
+                  <td className="px-4 py-2 text-xs">
+                    <NetworkOwner n={n} />
+                  </td>
+                  <td
+                    className="px-4 py-2 text-right font-mono tabular-nums text-xs"
+                    title={[
+                      n.running.length > 0 ? `Running: ${n.running.join(", ")}` : "",
+                      n.stopped.length > 0 ? `Stopped: ${n.stopped.join(", ")}` : "",
+                      n.lite ? "Spunto Lite is on it" : "",
+                    ]
+                      .filter(Boolean)
+                      .join("\n") || undefined}
+                  >
+                    {n.running.length}
+                    {n.stopped.length > 0 && <span className="text-muted-foreground"> +{n.stopped.length} stopped</span>}
+                  </td>
+                  <td className="px-4 py-2 text-center">
+                    {n.unused ? (
+                      <span className="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium leading-none bg-muted text-muted-foreground border-border">
+                        unused
+                      </span>
+                    ) : (
+                      <span
+                        className={cn(
+                          "inline-block h-2 w-2 rounded-full",
+                          n.running.length > 0 ? "bg-green-500" : "bg-zinc-400 dark:bg-zinc-600",
+                        )}
+                        title={n.running.length > 0 ? "A running container is on it" : "Kept: Docker's own, or shared"}
+                      />
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <ConfirmDialog
+        open={confirming}
+        onOpenChange={setConfirming}
+        title={`Prune ${unused.length} unused network${unused.length === 1 ? "" : "s"}?`}
+        description={
+          <>
+            Like <span className="font-mono">docker network prune</span>: every network no running container is on —{" "}
+            {ofWorkers} of stopped or deleted workers, {unused.length - ofWorkers} other
+            {unused.length - ofWorkers === 1 ? "" : "s"} (other compose projects included). A stopped worker gets its network
+            back when it starts. Docker&apos;s own networks and the shared one stay.
+          </>
+        }
+        confirmLabel="Prune"
+        icon={Eraser}
+        destructive
+        onConfirm={() => prune.mutate()}
+      />
+    </section>
+  )
+}
+
 // ─── Section wrapper ─────────────────────────────────────────────────────────
 
 function SectionHeader({ title, count }: { title: string; count: number }) {
@@ -270,7 +454,7 @@ export default function ResourcesPage() {
         <div>
           <h1 className="font-[family-name:var(--font-syne)] text-2xl font-bold tracking-tight">Resources</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Everything that&apos;s switched on across all projects — running containers, live CPU/memory, volumes and images.
+            Everything that&apos;s switched on across all projects — running containers, live CPU/memory, volumes, images and Docker networks.
           </p>
         </div>
         {data && <Freshness f={data.freshness} onMeasure={() => measure.mutate()} pending={measure.isPending} />}
@@ -281,7 +465,7 @@ export default function ResourcesPage() {
       ) : (
         <>
           {/* Summary tiles */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
             <StatTile
               icon={Activity}
               accent="text-green-500"
@@ -312,6 +496,15 @@ export default function ResourcesPage() {
               label="Project images"
               value={`${data.totals.imagesCount}`}
               sub={formatBytes(data.totals.imagesSizeBytes)}
+            />
+            <StatTile
+              icon={Network}
+              accent={
+                data.totals.networksCount !== null && data.totals.networksCount >= DEFAULT_POOL_NETWORKS - 5 ? "text-amber-500" : undefined
+              }
+              label="Docker networks"
+              value={data.totals.networksCount === null ? "—" : `${data.totals.networksCount}`}
+              sub={`${data.totals.networksUnused} unused · ~${DEFAULT_POOL_NETWORKS} max by default`}
             />
           </div>
 
@@ -492,6 +685,8 @@ export default function ResourcesPage() {
               </div>
             )}
           </section>
+
+          <NetworksSection data={data} />
         </>
       )}
     </div>
