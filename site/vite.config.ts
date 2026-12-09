@@ -32,7 +32,8 @@ function homeCheck(): Plugin {
 }
 
 // Every docs page, in both languages: the sidebars link to them all, `paths` names them anyway so that a page no
-// link reaches is still exported. URLs end with `/`, as GitHub Pages serves a folder's index.html.
+// link reaches is still exported — `/docs/changelog/` among them, the changelog's old address, now a redirect to
+// `/changelog/` (app.tsx). URLs end with `/`, as GitHub Pages serves a folder's index.html.
 const docsPaths = () =>
   ["en", "fr"].flatMap((locale) =>
     readdirSync(`src/content/docs/${locale}`)
@@ -50,9 +51,9 @@ export default defineConfig({
     boiler({
       allowedHosts: true,
       export: { paths: docsPaths },
-      // Not pages of the layout — the API reference (Scalar's own HTML) and the JSON files —: a link to one loads it,
-      // instead of asking first for a payload it doesn't have.
-      reload: ["/api", "/openapi.json", "/latest.json"],
+      // Not pages of the layout — the API reference (Scalar's own HTML), the JSON files, the changelog's old address —:
+      // a link to one loads it, instead of asking first for a payload it doesn't have.
+      reload: ["/api", "/openapi.json", "/latest.json", "/docs/changelog", "/fr/docs/changelog"],
     }),
   ],
   ssr: { noExternal: sources },

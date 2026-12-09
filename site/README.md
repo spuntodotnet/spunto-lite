@@ -24,6 +24,7 @@ npm run typecheck
 | `<head>` (title, description, canonical, hreflang, Open Graph), nav, footer | `src/Layout.tsx`, `src/components/` |
 | Home page (en + fr words, sections, figures) | `src/home.ts` — drawn by `src/components/Home.tsx` |
 | Docs pages | `src/content/docs/en/*.md`, `src/content/docs/fr/*.md` — same file name in both |
+| Changelog (`/changelog/`, linked from the nav and the footer) | `src/content/docs/{en,fr}/changelog.md` — one `## YYYY-MM-DD` per week, its headline in bold right under it; drawn by `src/pages/ChangelogPage.tsx`, not part of the docs' sidebar (`/docs/changelog/` redirects to it) |
 | Docs sidebar | each page's frontmatter: `group` (`start`, `use`, `agents`, `operate`) and `order` |
 | Markdown → HTML (GFM, smart quotes, heading ids, Shiki light + dark) | `src/lib/docs.ts` |
 | UI strings | `src/lib/i18n.ts` |

@@ -6,6 +6,7 @@ export function SiteFooter({ locale }: { locale: Locale }) {
   const spunto = locale === "fr" ? `${SPUNTO_URL}/fr` : SPUNTO_URL
   const links: [string, string][] = [
     [t.docs, lhref(locale, "/docs/")],
+    [t.changelog, lhref(locale, "/changelog/")],
     [t.github, REPO_URL],
     ["spunto.net", spunto],
   ]

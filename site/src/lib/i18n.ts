@@ -23,6 +23,9 @@ export function switchLocale(path: string, to: Locale): string {
 export const UI = {
   en: {
     docs: "Docs",
+    changelog: "Changelog",
+    changelogTitle: "What changed in Spunto Lite",
+    changelogLead: "One entry a week: what you can now do, see, or no longer put up with.",
     github: "GitHub",
     home: "Home",
     getStarted: "Get started",
@@ -46,6 +49,9 @@ export const UI = {
   },
   fr: {
     docs: "Docs",
+    changelog: "Nouveautés",
+    changelogTitle: "Ce qui change dans Spunto Lite",
+    changelogLead: "Une entrée par semaine : ce que vous pouvez faire, voir, ou ne plus subir.",
     github: "GitHub",
     home: "Accueil",
     getStarted: "Commencer",

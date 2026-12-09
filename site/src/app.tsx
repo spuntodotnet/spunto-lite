@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
 import { Home } from "./components/Home"
 import { Layout, type Env } from "./Layout"
-import { docOf, docsFor, hrefOf } from "./lib/docs"
-import { lhref, type Locale } from "./lib/i18n"
+import { changelogOf, docOf, docsFor, hrefOf } from "./lib/docs"
+import { lhref, UI, type Locale } from "./lib/i18n"
 import { SITE_URL } from "./lib/site"
+import { ChangelogPage } from "./pages/ChangelogPage"
 import { DocPage } from "./pages/DocPage"
 import { NotFoundPage } from "./pages/NotFoundPage"
 
@@ -33,6 +34,20 @@ for (const locale of ["en", "fr"] as const) {
   // The home is ours: src/home.ts (an edition drawn by the brand kit's sections) — change it there.
   app.get(lhref(locale, "/"), (c) => c.render(<Home locale={locale} />, HOME[locale]))
   app.get(lhref(locale, "/docs/"), (c) => renderDoc(c, locale, "introduction"))
+  app.get(lhref(locale, "/changelog/"), (c) =>
+    c.render(<ChangelogPage locale={locale} />, {
+      title: `${changelogOf(locale).data.title} — Spunto Lite`,
+      description: changelogOf(locale).data.description,
+      js: false,
+    }),
+  )
+  // Where the changelog was, in the docs, until it got its own page: a link to it still lands on it.
+  app.get(lhref(locale, "/docs/changelog/"), (c) => {
+    const to = lhref(locale, "/changelog/")
+    return c.html(
+      `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${UI[locale].changelog} — Spunto Lite</title><link rel="canonical" href="${SITE_URL}${to}"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url=${to}"></head><body><a href="${to}">${SITE_URL}${to}</a><script>location.replace(${JSON.stringify(to)} + location.hash)</script></body></html>`,
+    )
+  })
   app.get(lhref(locale, "/docs/:slug/"), (c) => renderDoc(c, locale, c.req.param("slug") ?? ""))
 }
 
@@ -101,6 +116,7 @@ app.get("/sitemap-0.xml", (c) => {
   const pages: [string, boolean][] = [["/api/", false]]
   for (const locale of ["en", "fr"] as const) {
     pages.push([lhref(locale, "/"), true])
+    pages.push([lhref(locale, "/changelog/"), true])
     for (const doc of docsFor(locale)) pages.push([hrefOf(locale, doc.slug), true])
   }
   const bare = (path: string) => path.replace(/^\/fr(?=\/)/, "")
