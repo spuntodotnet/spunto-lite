@@ -9,6 +9,9 @@ import { lhref, UI, type Locale } from "./lib/i18n"
 import { SITE_URL } from "./lib/site"
 import { ChangelogPage } from "./pages/ChangelogPage"
 import { DocPage } from "./pages/DocPage"
+import { OgCard } from "./components/OgCard"
+import { jsonLd, jsonLdScript } from "./lib/jsonld"
+import { ogHtml } from "./lib/og"
 import { HomePage } from "./pages/HomePage"
 import { NotFoundPage } from "./pages/NotFoundPage"
 
@@ -51,6 +54,16 @@ for (const locale of ["en", "fr"] as const) {
   app.get(lhref(locale, "/docs/:slug/"), (c) => renderDoc(c, locale, c.req.param("slug") ?? ""))
 }
 
+// The Open Graph card of a language, at its exact size (1200 × 630), for scripts/og.mjs to capture into public/ from
+// the dev server. Dev only: the export would otherwise have to publish it (the images are what it publishes).
+if (import.meta.env.DEV)
+  app.get("/_og/:locale/", (c) => {
+    const locale = c.req.param("locale")
+    if (locale !== "en" && locale !== "fr") return c.notFound()
+    c.set("bare", true)
+    return c.render(<OgCard locale={locale} />, { title: "Spunto Lite", description: HOME[locale].description })
+  })
+
 function renderDoc(c: Context, locale: Locale, slug: string) {
   const doc = docOf(locale, slug)
   if (!doc) return c.notFound()
@@ -65,9 +78,27 @@ function renderDoc(c: Context, locale: Locale, slug: string) {
 
 // The interactive reference of /openapi.json (Scalar), like Cloud's /api/docs: a page of its own, outside the layout —
 // Scalar lays out the whole page. Linked from /docs/api/.
+const API_DESCRIPTION = "Every operation of the Spunto Lite API, generated from its OpenAPI spec."
+// Scalar draws the page in the browser: without JavaScript (a crawler that doesn't run it), the <noscript> says what
+// the page is and links to the spec and the docs.
+function apiIndex() {
+  const spec = JSON.parse(readFileSync(resolve(process.cwd(), "../openapi.json"), "utf8")) as {
+    tags?: { name: string }[]
+    paths: Record<string, Record<string, { summary?: string; tags?: string[] }>>
+  }
+  const esc = (s: string) => s.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+  const ops = Object.entries(spec.paths).flatMap(([path, methods]) =>
+    Object.entries(methods).map(([method, op]) => ({ path, method: method.toUpperCase(), summary: op.summary ?? "", tag: op.tags?.[0] ?? "Other" })),
+  )
+  const tags = [...new Set([...(spec.tags ?? []).map((t) => t.name), ...ops.map((o) => o.tag)])].filter((t) => ops.some((o) => o.tag === t))
+  return `<main><h1>API reference · Spunto Lite</h1><p>${API_DESCRIPTION} <a href="/openapi.json">openapi.json</a> · <a href="/docs/api/">API docs</a> · <a href="/">Spunto Lite</a></p>${tags
+    .map((tag) => `<h2>${esc(tag)}</h2><ul>${ops.filter((o) => o.tag === tag).map((o) => `<li><code>${o.method} ${esc(o.path)}</code> — ${esc(o.summary)}</li>`).join("")}</ul>`)
+    .join("")}</main>`
+}
+const jsonLdHtml = `<script type="application/ld+json">${jsonLdScript(jsonLd("en", { home: false }))}</script>`
 app.get("/api/", (c) =>
   c.html(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>API reference · Spunto Lite</title><meta name="description" content="Every operation of the Spunto Lite API, generated from its OpenAPI spec."><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head><body><script id="api-reference" data-url="/openapi.json"></script><script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script></body></html>`,
+    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>API reference · Spunto Lite</title><meta name="description" content="${API_DESCRIPTION}"><link rel="canonical" href="${SITE_URL}/api/"><link rel="alternate" hreflang="en" href="${SITE_URL}/api/"><link rel="alternate" hreflang="x-default" href="${SITE_URL}/api/"><link rel="icon" href="/favicon.svg" type="image/svg+xml">${ogHtml({ locale: "en", title: "API reference · Spunto Lite", description: API_DESCRIPTION, url: `${SITE_URL}/api/`, translated: false })}${jsonLdHtml}</head><body><noscript>${apiIndex()}</noscript><script id="api-reference" data-url="/openapi.json"></script><script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script></body></html>`,
   ),
 )
 
@@ -102,16 +133,16 @@ app.get("/openapi.json", (c) =>
   c.body(readFileSync(resolve(process.cwd(), "../openapi.json"), "utf8"), 200, { "content-type": "application/json" }),
 )
 
-// The sitemap, as @astrojs/sitemap wrote it before (robots.txt and the pages name /sitemap-index.xml): every page, in
-// address order, with its other language.
+// The sitemap: every public page, in address order, with its other language and the x-default (`xhtml:link`). At
+// /sitemap.xml (robots.txt names it); /sitemap-index.xml, the address the Astro site gave it, still lists it.
 const xml = (body: string) => ({ body: `<?xml version="1.0" encoding="UTF-8"?>${body}`, type: { "content-type": "application/xml" } })
 app.get("/sitemap-index.xml", (c) => {
   const { body, type } = xml(
-    `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${SITE_URL}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+    `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><sitemap><loc>${SITE_URL}/sitemap.xml</loc></sitemap></sitemapindex>`,
   )
   return c.body(body, 200, type)
 })
-app.get("/sitemap-0.xml", (c) => {
+app.get("/sitemap.xml", (c) => {
   // [path, has a version in the other language]
   const pages: [string, boolean][] = [["/api/", false]]
   for (const locale of ["en", "fr"] as const) {
@@ -120,18 +151,17 @@ app.get("/sitemap-0.xml", (c) => {
     for (const doc of docsFor(locale)) pages.push([hrefOf(locale, doc.slug), true])
   }
   const bare = (path: string) => path.replace(/^\/fr(?=\/)/, "")
+  const link = (lang: string, path: string) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${SITE_URL}${path}"/>`
   const urls = pages
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([path, translated]) => {
       const alternates = translated
-        ? (["en", "fr"] as const).map((l) => `<xhtml:link rel="alternate" hreflang="${l}" href="${SITE_URL}${lhref(l, bare(path))}"/>`).join("")
-        : ""
+        ? [...(["en", "fr"] as const).map((l) => link(l, lhref(l, bare(path)))), link("x-default", bare(path))].join("")
+        : [link("en", path), link("x-default", path)].join("")
       return `<url><loc>${SITE_URL}${path}</loc>${alternates}</url>`
     })
     .join("")
-  const { body, type } = xml(
-    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">${urls}</urlset>`,
-  )
+  const { body, type } = xml(`<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>`)
   return c.body(body, 200, type)
 })
 

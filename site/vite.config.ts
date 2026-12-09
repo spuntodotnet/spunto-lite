@@ -2,6 +2,7 @@ import boiler from "@spunto/boiler/vite"
 import tailwindcss from "@tailwindcss/vite"
 import { readdirSync } from "node:fs"
 import { defineConfig, runnerImport, type Plugin } from "vite"
+import { SITE_URL } from "./src/lib/site"
 
 // The brand kit and the design system ship TypeScript source: the server builds compile them instead of leaving them
 // to Node.
@@ -49,7 +50,9 @@ export default defineConfig({
     homeCheck(),
     boiler({
       allowedHosts: true,
-      export: { paths: docsPaths },
+      // Pages rendered as requests to the production origin: an absolute address the site writes (canonical, og:image)
+      // is its own, followed by the export — an og:image that isn't a file of the build fails it.
+      export: { origin: SITE_URL, paths: docsPaths },
       // Not pages of the layout — the API reference (Scalar's own HTML), the JSON files, the changelog's old address —:
       // a link to one loads it, instead of asking first for a payload it doesn't have.
       reload: ["/api", "/openapi.json", "/latest.json", "/docs/changelog", "/fr/docs/changelog"],

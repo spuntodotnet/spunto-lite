@@ -14,7 +14,8 @@ npm run dev        # http://localhost:4321 (Vite, hot reload)
 npm run build      # → dist/static: what GitHub Pages serves (and dist/client, dist/rsc, dist/ssr)
 npm run preview    # dist/static as GitHub Pages serves it, on http://localhost:4322
 npm run typecheck
-npm test           # the home's words in both languages, its figures sourced (src/home/check.ts)
+npm test           # after the build: the home's words and figures, the export's SEO and Open Graph
+npm run og         # remakes public/og.png and og-fr.png (needs `npx playwright install chromium` once)
 ```
 
 ## Where things are
@@ -31,7 +32,8 @@ npm test           # the home's words in both languages, its figures sourced (sr
 | Markdown → HTML (GFM, smart quotes, heading ids, Shiki light + dark) | `src/lib/docs.ts` |
 | UI strings | `src/lib/i18n.ts` |
 | Prose styles | `src/styles/global.css` |
-| `robots.txt`, `CNAME`, favicon, `og.png` | `public/` |
+| `robots.txt`, `CNAME`, favicon, Open Graph images (`og.png`, `og-fr.png`) | `public/` |
+| Open Graph / Twitter tags, JSON-LD | `src/lib/og.ts`, `src/lib/jsonld.ts` |
 
 Server components by default: the markdown and its highlighting are rendered at build time and never
 reach the browser, and so are the home's blocks. Client islands: the home's 3D diorama
@@ -69,6 +71,28 @@ band (`/products`: their names, words and colours).
 `src/home/check.ts` holds that: every text in both languages, every figure sourced, links that are paths or https.
 `npm test` runs it (`src/home/home.test.ts`), and so does `npm run build` (`vite.config.ts`): an error fails the
 build — the CI's too (`site.yml`); `npm run dev` prints it as a warning.
+
+## SEO and Open Graph
+
+What every public page carries, checked on the export by `npm test` (`src/seo.test.ts`, `src/export.test.ts`, so
+**after** `npm run build`; the CI runs them in that order):
+
+- **Absolute addresses from `SITE_URL`** (`src/lib/site.ts`), never from the request: canonical, hreflang, Open
+  Graph, sitemap. The export renders the pages as requests to that origin (`export.origin` in `vite.config.ts`) and
+  follows what they name — an `og:image` that isn't a file of the build fails it.
+- **Its head**: a title and a description of its own, a canonical, `hreflang` en / fr / x-default (the API reference,
+  `/api/`, exists only in English: en and x-default), Open Graph and Twitter (`src/lib/og.ts`: image, its size and
+  alt, `og:locale` and its alternate), JSON-LD (`src/lib/jsonld.ts`: Spunto as an `Organization` everywhere; on the
+  home, Spunto Lite as a `SoftwareApplication` and the questions as a `FAQPage`, from the words the page prints).
+- **Its body**: rendered on the server, one `<h1>`, headings that don't skip a level, the right `<html lang>`, a
+  language switch to the same page. `/api/` is drawn by Scalar in the browser: its `<noscript>` lists the operations of
+  `openapi.json`.
+- `/sitemap.xml` (every public page and its alternates; `/sitemap-index.xml`, the Astro site's address, lists it),
+  `robots.txt` names it; an unknown address gets `404.html` with a 404 status.
+- **The Open Graph images**: `public/og.png` (English) and `public/og-fr.png` (French), 1200 × 630, under 300 kB —
+  `src/components/OgCard.tsx` (the logo, the name and the home's title on the field surface), rendered by the dev
+  server at `/_og/<locale>/` and captured by `npm run og` (`scripts/og.mjs`, a headless Chrome). Run it again when the
+  home's title or facts change, and commit the PNGs.
 
 ## Writing docs
 

@@ -39,8 +39,9 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build
+      # after the build: the home's words and figures, and the export's SEO and Open Graph
+      - run: npm test
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site/dist/static

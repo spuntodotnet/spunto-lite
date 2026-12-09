@@ -3,6 +3,8 @@ import type { LayoutProps } from "@spunto/boiler"
 import { Footer, Header } from "./components/SiteChrome"
 import { SITE_URL } from "./lib/site"
 import { localeOf, switchLocale } from "./lib/i18n"
+import { jsonLd, jsonLdScript } from "./lib/jsonld"
+import { ogTags } from "./lib/og"
 
 // Light by default; the toggle's choice wins, before first paint.
 const THEME = `if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark")`
@@ -15,11 +17,13 @@ const THEME_TOGGLE = `document.addEventListener("click", (e) => {
 
 // Every page: its head (SEO, hreflang, Open Graph), the design system's header and footer (components/SiteChrome.tsx).
 // What changes with the page is read from its address: the language (`/fr`), the home's header over its hero.
-export type Env = { Variables: { notFound?: boolean } }
+// `bare`: the page alone, without header and footer, not indexed — the Open Graph card that scripts/og.mjs captures.
+export type Env = { Variables: { notFound?: boolean; bare?: boolean } }
 
 export function Layout({ title, description, children, c, js }: LayoutProps<Env>) {
   // The not-found page (404.html) answers every address: it has none of its own — no canonical, no other language.
   const notFound = c.get("notFound") === true
+  const bare = c.get("bare") === true
   const path = notFound ? "/" : c.req.path
   const locale = localeOf(path)
   const home = !notFound && (path === "/" || path === "/fr/")
@@ -43,23 +47,30 @@ export function Layout({ title, description, children, c, js }: LayoutProps<Env>
           </>
         )}
         <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-        <link rel="sitemap" href="/sitemap-index.xml" />
-        <meta property="og:type" content="website" />
-        <meta property="og:site_name" content="Spunto Lite" />
-        <meta property="og:title" content={title} />
-        <meta property="og:description" content={description} />
-        {!notFound && <meta property="og:url" content={canonical} />}
-        <meta property="og:image" content={url("/og.png")} />
-        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="sitemap" href="/sitemap.xml" />
+        {/* Open Graph and Twitter: absolute addresses from SITE_URL, one image per language (lib/og.ts) */}
+        {ogTags({ locale, title: title ?? "Spunto Lite", description: description ?? "", url: notFound ? undefined : canonical, translated: !notFound }).map(([attr, key, content]) =>
+          attr === "property" ? <meta key={key} property={key} content={content} /> : <meta key={key} name={key} content={content} />,
+        )}
+        {bare && <meta name="robots" content="noindex" />}
+        {!bare && !notFound && (
+          <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(jsonLd(locale, { home })) }} />
+        )}
         <meta name="theme-color" content="#1b2b4a" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
         {js === false && <script dangerouslySetInnerHTML={{ __html: THEME_TOGGLE }} />}
       </head>
       <body className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
-        <Header locale={locale} path={path} overHero={home} />
-        {children}
-        <Footer locale={locale} />
+        {bare ? (
+          children
+        ) : (
+          <>
+            <Header locale={locale} path={path} overHero={home} />
+            {children}
+            <Footer locale={locale} />
+          </>
+        )}
       </body>
     </html>
   )
