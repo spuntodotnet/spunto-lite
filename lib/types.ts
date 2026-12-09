@@ -247,6 +247,34 @@ export type ImageResource = {
   version: number | null
 }
 
+/** A Docker network, whose it is and who is on it (services/resources.ts). */
+export type NetworkResource = {
+  id: string
+  name: string
+  driver: string
+  subnets: string[]
+  kind: "worker" | "shared" | "system" | "other"
+  running: string[]
+  stopped: string[]
+  lite: boolean
+  workerId: string | null
+  workerName: string | null
+  workerState: string | null
+  projectId: string | null
+  projectName: string | null
+  taskId: string | null
+  taskTitle: string | null
+  composeProject: string | null
+  unused: boolean
+  createdAt: string | null
+}
+
+export type NetworkPruneResult = {
+  removed: string[]
+  failed: { name: string; error: string }[]
+  overview: ResourcesOverview
+}
+
 /** How old each background measurement is (services/resources.ts). */
 export type ResourcesFreshness = {
   statsAt: string | null
@@ -269,11 +297,14 @@ export type ResourcesOverview = {
     volumesSizeBytes: number
     imagesCount: number
     imagesSizeBytes: number
+    networksCount: number | null
+    networksUnused: number
   }
   workers: WorkerResource[]
   services: ServiceResource[]
   volumes: VolumeResource[]
   images: ImageResource[]
+  networks: NetworkResource[]
 }
 
 // ─── ⌘K search index (see services/search.ts) ────────────────────────────────

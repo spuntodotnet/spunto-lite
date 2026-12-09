@@ -30,6 +30,9 @@ import {
   buildProjectImage,
   ensureAgentVolume,
   joinSharedNetworkAsLite,
+  repairWorkerNetworks,
+  connectSelfToNetwork,
+  workerNetworkName,
 } from "../lib/docker"
 import {
   agentCmd,
@@ -368,10 +371,21 @@ async function runSpawnPipeline(workerId: string, project: Project, version: num
     markWorkerStart(workerId, "boot", { data_plane: viaAgent ? "agent" : "exec" })
   } catch (err) {
     console.error(`[worker ${workerId}] spawn failed:`, err)
-    const setup: SetupStatus = { phase: "error", repos: [], postCreate: null, postStart: null, error: (err as Error).message }
+    const setup: SetupStatus = { phase: "error", repos: [], postCreate: null, postStart: null, error: spawnErrorMessage(err) }
     db.update(workers).set({ state: "error", setupStatus: setup }).where(eq(workers.id, workerId)).run()
     settleWorkerStart(workerId, "error", setup)
   }
+}
+
+/**
+ * Docker's message, with what to do about the one users meet most: every worker has a network of
+ * its own, and Docker's default address pools hold about thirty.
+ */
+function spawnErrorMessage(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err)
+  return /address pools have been fully subnetted/i.test(message)
+    ? `${message} — Docker has no subnet left for a new network: free the unused ones in Resources → Networks`
+    : message
 }
 
 function setWorkerState(workerId: string, state: string) {
@@ -552,7 +566,11 @@ export async function startWorker(id: string): Promise<Worker | undefined> {
   if (w.dataPlane === "agent") await joinSharedNetworkAsLite()
   beginWorkerStart(id, "start", w.projectId)
   markWorkerStart(id, "container")
+  // Its networks may have been pruned while it was stopped (Resources → Networks): back on new ones.
+  await repairWorkerNetworks(id, w.containerId)
   await startContainer(w.containerId)
+  // The proxy reaches it on its own network: rejoined, in case that network is a new one.
+  await connectSelfToNetwork(workerNetworkName(id))
   // Containers created before the shared network existed aren't attached to it;
   // joining on every start makes them reach the shared services too (no-op otherwise).
   await connectToSharedNetwork(w.containerId, [`worker-${id}`])

@@ -3214,6 +3214,28 @@
         }
       }
     },
+    "/api/resources/networks/prune": {
+      "post": {
+        "operationId": "postResourcesNetworksPrune",
+        "summary": "Prune unused networks",
+        "description": "Removes every Docker network no running container is on, as `docker network prune` does, plus the networks of stopped workers: Lite leaves them first, and each is recreated when its worker starts. Docker's own networks and the shared network stay.",
+        "tags": [
+          "Resources"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkPruneResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/resources/refresh": {
       "post": {
         "operationId": "postResourcesRefresh",
@@ -7707,6 +7729,587 @@
         ],
         "type": "string"
       },
+      "NetworkPruneResult": {
+        "type": "object",
+        "properties": {
+          "removed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "error",
+                "name"
+              ]
+            }
+          },
+          "overview": {
+            "type": "object",
+            "properties": {
+              "freshness": {
+                "description": "How old each background measurement is (services/resources.ts).",
+                "type": "object",
+                "properties": {
+                  "statsAt": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "sizesAt": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "sizesDurationMs": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "sizesMeasuringSince": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  },
+                  "sizesError": {
+                    "type": [
+                      "null",
+                      "string"
+                    ]
+                  }
+                },
+                "required": [
+                  "sizesAt",
+                  "sizesDurationMs",
+                  "sizesError",
+                  "sizesMeasuringSince",
+                  "statsAt"
+                ]
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "workersTotal": {
+                    "type": "number"
+                  },
+                  "workersRunning": {
+                    "type": "number"
+                  },
+                  "servicesTotal": {
+                    "type": "number"
+                  },
+                  "servicesRunning": {
+                    "type": "number"
+                  },
+                  "cpuPercent": {
+                    "type": "number"
+                  },
+                  "memUsageMb": {
+                    "type": "number"
+                  },
+                  "volumesCount": {
+                    "type": "number"
+                  },
+                  "volumesSizeBytes": {
+                    "type": "number"
+                  },
+                  "imagesCount": {
+                    "type": "number"
+                  },
+                  "imagesSizeBytes": {
+                    "type": "number"
+                  },
+                  "networksCount": {
+                    "type": [
+                      "null",
+                      "number"
+                    ]
+                  },
+                  "networksUnused": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "cpuPercent",
+                  "imagesCount",
+                  "imagesSizeBytes",
+                  "memUsageMb",
+                  "networksCount",
+                  "networksUnused",
+                  "servicesRunning",
+                  "servicesTotal",
+                  "volumesCount",
+                  "volumesSizeBytes",
+                  "workersRunning",
+                  "workersTotal"
+                ]
+              },
+              "workers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "projectName": {
+                      "type": "string"
+                    },
+                    "ide": {
+                      "description": "The project has Spunto IDE: the worker serves code-server.",
+                      "type": "boolean"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "running": {
+                      "type": "boolean"
+                    },
+                    "projectVersion": {
+                      "type": "number"
+                    },
+                    "taskId": {
+                      "description": "The task the worker runs (the latest, if several used it).",
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "taskTitle": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "stats": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "cpuPercent": {
+                              "type": "number"
+                            },
+                            "memUsageMb": {
+                              "type": "number"
+                            },
+                            "memLimitMb": {
+                              "type": "number"
+                            },
+                            "memPercent": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "cpuPercent",
+                            "memLimitMb",
+                            "memPercent",
+                            "memUsageMb"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "createdAt",
+                    "id",
+                    "ide",
+                    "name",
+                    "projectId",
+                    "projectName",
+                    "projectVersion",
+                    "running",
+                    "state",
+                    "stats",
+                    "taskId",
+                    "taskTitle"
+                  ]
+                }
+              },
+              "services": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string"
+                    },
+                    "image": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "running": {
+                      "type": "boolean"
+                    },
+                    "address": {
+                      "description": "In-cluster address workers use, e.g. `http://elasticsearch:9200`.",
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string"
+                    },
+                    "stats": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "cpuPercent": {
+                              "type": "number"
+                            },
+                            "memUsageMb": {
+                              "type": "number"
+                            },
+                            "memLimitMb": {
+                              "type": "number"
+                            },
+                            "memPercent": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "cpuPercent",
+                            "memLimitMb",
+                            "memPercent",
+                            "memUsageMb"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "createdAt",
+                    "id",
+                    "image",
+                    "running",
+                    "slug",
+                    "state",
+                    "stats"
+                  ]
+                }
+              },
+              "volumes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "sizeBytes": {
+                      "type": "number"
+                    },
+                    "kind": {
+                      "description": "`shared` is a project-level volume mounted in every worker of that project;\n`service` belongs to a shared service, not to any project.",
+                      "enum": [
+                        "containerd",
+                        "docker",
+                        "other",
+                        "service",
+                        "shared",
+                        "workspace"
+                      ],
+                      "type": "string"
+                    },
+                    "workerId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "workerName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "projectId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "projectName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "taskId": {
+                      "description": "The task of the worker owning the volume, if it runs one.",
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "taskTitle": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "serviceSlug": {
+                      "description": "Set on a `service` volume: which shared service owns it.",
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "mountPath": {
+                      "description": "`shared` volumes only: where it lands in each worker, and how many mount it.",
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "mountedBy": {
+                      "type": [
+                        "null",
+                        "number"
+                      ]
+                    },
+                    "inUse": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "inUse",
+                    "kind",
+                    "mountPath",
+                    "mountedBy",
+                    "name",
+                    "projectId",
+                    "projectName",
+                    "serviceSlug",
+                    "sizeBytes",
+                    "taskId",
+                    "taskTitle",
+                    "workerId",
+                    "workerName"
+                  ]
+                }
+              },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ref": {
+                      "type": "string"
+                    },
+                    "sizeBytes": {
+                      "type": "number"
+                    },
+                    "containers": {
+                      "type": "number"
+                    },
+                    "projectId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "projectName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "version": {
+                      "type": [
+                        "null",
+                        "number"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "containers",
+                    "projectId",
+                    "projectName",
+                    "ref",
+                    "sizeBytes",
+                    "version"
+                  ]
+                }
+              },
+              "networks": {
+                "type": "array",
+                "items": {
+                  "description": "A Docker network, whose it is and who is on it (services/resources.ts).",
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "driver": {
+                      "type": "string"
+                    },
+                    "subnets": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "kind": {
+                      "enum": [
+                        "other",
+                        "shared",
+                        "system",
+                        "worker"
+                      ],
+                      "type": "string"
+                    },
+                    "running": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "stopped": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "lite": {
+                      "type": "boolean"
+                    },
+                    "workerId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "workerName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "workerState": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "projectId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "projectName": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "taskId": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "taskTitle": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "composeProject": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    },
+                    "unused": {
+                      "type": "boolean"
+                    },
+                    "createdAt": {
+                      "type": [
+                        "null",
+                        "string"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "composeProject",
+                    "createdAt",
+                    "driver",
+                    "id",
+                    "kind",
+                    "lite",
+                    "name",
+                    "projectId",
+                    "projectName",
+                    "running",
+                    "stopped",
+                    "subnets",
+                    "taskId",
+                    "taskTitle",
+                    "unused",
+                    "workerId",
+                    "workerName",
+                    "workerState"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "freshness",
+              "images",
+              "networks",
+              "services",
+              "totals",
+              "volumes",
+              "workers"
+            ]
+          }
+        },
+        "required": [
+          "failed",
+          "overview",
+          "removed"
+        ]
+      },
       "PortsAttributes": {
         "type": "object"
       },
@@ -8633,6 +9236,15 @@
               },
               "imagesSizeBytes": {
                 "type": "number"
+              },
+              "networksCount": {
+                "type": [
+                  "null",
+                  "number"
+                ]
+              },
+              "networksUnused": {
+                "type": "number"
               }
             },
             "required": [
@@ -8640,6 +9252,8 @@
               "imagesCount",
               "imagesSizeBytes",
               "memUsageMb",
+              "networksCount",
+              "networksUnused",
               "servicesRunning",
               "servicesTotal",
               "volumesCount",
@@ -8954,11 +9568,137 @@
                 "version"
               ]
             }
+          },
+          "networks": {
+            "type": "array",
+            "items": {
+              "description": "A Docker network, whose it is and who is on it (services/resources.ts).",
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "driver": {
+                  "type": "string"
+                },
+                "subnets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "kind": {
+                  "enum": [
+                    "other",
+                    "shared",
+                    "system",
+                    "worker"
+                  ],
+                  "type": "string"
+                },
+                "running": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "stopped": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "lite": {
+                  "type": "boolean"
+                },
+                "workerId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "workerName": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "workerState": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "projectId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "projectName": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "taskId": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "taskTitle": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "composeProject": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                },
+                "unused": {
+                  "type": "boolean"
+                },
+                "createdAt": {
+                  "type": [
+                    "null",
+                    "string"
+                  ]
+                }
+              },
+              "required": [
+                "composeProject",
+                "createdAt",
+                "driver",
+                "id",
+                "kind",
+                "lite",
+                "name",
+                "projectId",
+                "projectName",
+                "running",
+                "stopped",
+                "subnets",
+                "taskId",
+                "taskTitle",
+                "unused",
+                "workerId",
+                "workerName",
+                "workerState"
+              ]
+            }
           }
         },
         "required": [
           "freshness",
           "images",
+          "networks",
           "services",
           "totals",
           "volumes",

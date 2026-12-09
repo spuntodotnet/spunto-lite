@@ -213,15 +213,23 @@ export async function spawnContainer(params: SpawnParams): Promise<{ containerId
     try {
       const existing = docker.getContainer(name)
       const info = await existing.inspect()
-      if (!info.State.Running) await existing.start()
-      return info.Id
+      return info
     } catch {
       return null // doesn't exist — create it
     }
-  })()
+  })().then(async (info) => {
+    if (!info) return null
+    if (!info.State.Running) {
+      // Its networks may have been pruned while it was stopped.
+      await repairWorkerNetworks(params.workerId, info.Id)
+      await docker.getContainer(info.Id).start()
+    }
+    return info.Id
+  })
   if (existingId) {
     // A container created before the shared network existed isn't on it yet.
     await connectToSharedNetwork(existingId, [`worker-${params.workerId}`])
+    await connectSelfToNetwork(workerNetworkName(params.workerId))
     return { containerId: existingId, isRestart: true }
   }
 
@@ -763,8 +771,21 @@ export type ListedContainer = {
   imageId: string
   /** Named volumes it mounts. */
   volumes: string[]
+  /** Its name, without Docker's leading slash. */
+  name: string
+  /** The networks it is on (stopped: the ones it will join at start), with the id it knows them by. */
+  networks: { name: string; id: string }[]
 }
 export type ListedVolume = { name: string }
+export type ListedNetwork = {
+  id: string
+  name: string
+  driver: string
+  /** Its IPv4/IPv6 subnets: each one a block taken from Docker's address pools, unless set by hand. */
+  subnets: string[]
+  labels: Record<string, string>
+  created: string
+}
 export type ListedImage = { id: string; repoTags: string[]; sizeBytes: number; created: number }
 
 /** Every container on the daemon, stopped ones included — one call, no per-container inspect. */
@@ -775,7 +796,76 @@ export async function listAllContainers(): Promise<ListedContainer[]> {
     state: c.State,
     imageId: c.ImageID,
     volumes: (c.Mounts ?? []).filter((m) => m.Type === "volume" && m.Name).map((m) => m.Name as string),
+    name: (c.Names?.[0] ?? "").replace(/^\//, ""),
+    networks: Object.entries(c.NetworkSettings?.Networks ?? {}).map(([name, n]) => ({ name, id: n.NetworkID ?? "" })),
   }))
+}
+
+/**
+ * Every network on the daemon. The list carries no attachments (only an inspect does): who is on
+ * which network is read from the container list instead, one call for all of them.
+ */
+export async function listAllNetworks(): Promise<ListedNetwork[]> {
+  const list = await docker.listNetworks()
+  return list.map((n) => ({
+    id: n.Id,
+    name: n.Name,
+    driver: n.Driver ?? "",
+    subnets: (n.IPAM?.Config ?? []).map((c) => c.Subnet).filter((x): x is string => !!x),
+    labels: n.Labels ?? {},
+    created: n.Created ?? "",
+  }))
+}
+
+/** The id prefix of the container this process runs in (`hostname`), or null outside Docker. */
+export function selfContainerId(): string | null {
+  return existsSync("/.dockerenv") ? hostname() : null
+}
+
+/**
+ * Removes a network, first leaving it if this process is on it: Lite joins every worker's network
+ * to proxy it, and stays on it while the worker is stopped — which is why `docker network prune`
+ * frees a stopped worker's network only after Lite was recreated.
+ */
+export async function removeNetworkLeavingIt(id: string): Promise<void> {
+  const self = selfContainerId()
+  if (self) {
+    try {
+      await docker.getNetwork(id).disconnect({ Container: self, Force: true })
+    } catch {}
+  }
+  try {
+    await docker.getNetwork(id).remove()
+  } catch (err: unknown) {
+    if ((err as { statusCode?: number }).statusCode !== 404) throw err
+  }
+}
+
+/**
+ * Puts a stopped worker back on its networks if they were removed meanwhile (a prune from the
+ * Resources page, or `docker network prune`). A container keeps the *id* of each network it was
+ * created on: once the network is gone, `start` fails with "network <id> not found" — even after
+ * a network of the same name is created again. So the network is recreated, and the container
+ * detached from the dead id and attached to the new one. A no-op when nothing was removed.
+ */
+export async function repairWorkerNetworks(workerId: string, containerId: string): Promise<void> {
+  const info = await docker.getContainer(containerId).inspect()
+  const wanted: [string, string[]][] = [
+    [workerNetworkName(workerId), []],
+    [SHARED_NETWORK_NAME, [`worker-${workerId}`]],
+  ]
+  for (const [name, aliases] of wanted) {
+    const known = info.NetworkSettings.Networks?.[name]
+    if (!known) continue
+    await ensureNetwork(name)
+    const current = (await docker.listNetworks({ filters: { name: [name] } })).find((n) => n.Name === name)
+    if (!current || current.Id === known.NetworkID) continue
+    console.log(`[docker] worker ${workerId}: ${name} was removed, reattaching to the new one`)
+    try {
+      await docker.getNetwork(current.Id).disconnect({ Container: containerId, Force: true })
+    } catch {}
+    await docker.getNetwork(current.Id).connect({ Container: containerId, ...(aliases.length > 0 ? { EndpointConfig: { Aliases: aliases } } : {}) })
+  }
 }
 
 export async function listAllVolumes(): Promise<ListedVolume[]> {
