@@ -306,12 +306,15 @@ What is sent is usage, never content — no names, request bodies, query strings
 Each event has an `event` field:
 
 - `lite.started`: version, Node, and the machine Docker runs on (OS, CPUs, memory).
-- `lite.heartbeat` (every 5 min): how many projects, and workers / services / tasks per state.
+- `lite.heartbeat` (every 5 min): how many projects, workers / services / tasks per state, and
+  Docker networks (`docker_networks`: each worker has one, the default address pools hold ~30).
 - `page.view`: a page opened (full load or client-side navigation), its route with ids
   masked (`/projects/:id/workers/:id`), status, duration.
 - `api.request`: an action (any non-GET API call) or an API call that failed (5xx),
   same fields. The reads the dashboard polls every few seconds are left out.
 - `resources.volume_sizes`: how long measuring every volume took, and their total size.
+- `resources.networks_pruned`: a prune from Resources → Docker networks — how many there were,
+  how many were removed (of which workers'), how many Docker refused.
 - `worker.start`: one per spawn, rebuild or start of a worker, once it is ready (or failed):
   the total, and a `phase_<name>_ms` column per phase, plus one `worker.start_phase` event
   per phase (`phase`, `order`, `duration_ms`) for grouping. Phases, in order: Lite's
