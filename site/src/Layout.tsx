@@ -1,7 +1,6 @@
 import "./styles/global.css"
 import type { LayoutProps } from "@spunto/boiler"
-import { SiteFooter } from "./components/SiteFooter"
-import { SiteNav } from "./components/SiteNav"
+import { Footer, Header } from "./components/SiteChrome"
 import { SITE_URL } from "./lib/site"
 import { localeOf, switchLocale } from "./lib/i18n"
 
@@ -14,8 +13,8 @@ const THEME_TOGGLE = `document.addEventListener("click", (e) => {
   localStorage.setItem("theme", document.documentElement.classList.toggle("dark") ? "dark" : "light")
 })`
 
-// Every page: its head (SEO, hreflang, Open Graph), the nav and the footer. What changes with the page is read from
-// its address: the language (`/fr`), the home's nav over the dark product band, the docs' wider grid.
+// Every page: its head (SEO, hreflang, Open Graph), the design system's header and footer (components/SiteChrome.tsx).
+// What changes with the page is read from its address: the language (`/fr`), the home's header over its hero.
 export type Env = { Variables: { notFound?: boolean } }
 
 export function Layout({ title, description, children, c, js }: LayoutProps<Env>) {
@@ -24,7 +23,6 @@ export function Layout({ title, description, children, c, js }: LayoutProps<Env>
   const path = notFound ? "/" : c.req.path
   const locale = localeOf(path)
   const home = !notFound && (path === "/" || path === "/fr/")
-  const docs = /^(\/fr)?\/docs\//.test(path)
   const url = (p: string) => new URL(p, SITE_URL).href
   const canonical = url(path)
   const alternates = { en: url(switchLocale(path, "en")), fr: url(switchLocale(path, "fr")) }
@@ -59,9 +57,9 @@ export function Layout({ title, description, children, c, js }: LayoutProps<Env>
         {js === false && <script dangerouslySetInnerHTML={{ __html: THEME_TOGGLE }} />}
       </head>
       <body className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
-        <SiteNav locale={locale} path={path} overDark={home} wide={docs} />
+        <Header locale={locale} path={path} overHero={home} />
         {children}
-        <SiteFooter locale={locale} />
+        <Footer locale={locale} />
       </body>
     </html>
   )

@@ -14,6 +14,7 @@ npm run dev        # http://localhost:4321 (Vite, hot reload)
 npm run build      # → dist/static: what GitHub Pages serves (and dist/client, dist/rsc, dist/ssr)
 npm run preview    # dist/static as GitHub Pages serves it, on http://localhost:4322
 npm run typecheck
+npm test           # the home's words in both languages, its figures sourced (src/home/check.ts)
 ```
 
 ## Where things are
@@ -21,8 +22,9 @@ npm run typecheck
 | What | Where |
 |---|---|
 | Routes: pages, `/api/` (Scalar), `/latest.json`, `/openapi.json`, sitemap, 404 | `src/app.tsx` |
-| `<head>` (title, description, canonical, hreflang, Open Graph), nav, footer | `src/Layout.tsx`, `src/components/` |
-| Home page (en + fr words, sections, figures) | `src/home.ts` — drawn by `src/components/Home.tsx` |
+| `<head>` (title, description, canonical, hreflang, Open Graph) | `src/Layout.tsx` |
+| Header and footer of every page (the design system's `SiteHeader` / `SiteFooter`) | `src/components/SiteChrome.tsx` |
+| Home page | `src/pages/HomePage.tsx` (JSX, the blocks of `@spunto/design-system/marketing`) — its words in `src/home/copy.ts`, its figures in `src/home/facts.ts` |
 | Docs pages | `src/content/docs/en/*.md`, `src/content/docs/fr/*.md` — same file name in both |
 | Changelog (`/changelog/`, linked from the nav and the footer) | `src/content/docs/{en,fr}/changelog.md` — one `## YYYY-MM-DD` per week, its headline in bold right under it; drawn by `src/pages/ChangelogPage.tsx`, not part of the docs' sidebar (`/docs/changelog/` redirects to it) |
 | Docs sidebar | each page's frontmatter: `group` (`start`, `use`, `agents`, `operate`) and `order` |
@@ -32,8 +34,9 @@ npm run typecheck
 | `robots.txt`, `CNAME`, favicon, `og.png` | `public/` |
 
 Server components by default: the markdown and its highlighting are rendered at build time and never
-reach the browser. Client components (`"use client"`) are the home (3D scenes), the nav's scroll
-state and the theme toggle (`src/components/NavHeader.tsx`).
+reach the browser, and so are the home's blocks. Client islands: the home's 3D diorama
+(`src/components/Diorama.tsx`), the install command's copy button, the header's scroll behaviour (inside the
+design system's `SiteHeader`) and the theme toggle (`src/components/ThemeToggle.tsx`).
 
 ## Addresses and the export
 
@@ -51,17 +54,21 @@ state and the theme toggle (`src/components/NavHeader.tsx`).
 
 ## The home page
 
-The home (`/` and `/fr/`) is an edition in the vocabulary of the brand kit (`@spunto/brand-kit/home`), kept
-here in `src/home.ts`: change its words (both languages), its sections or its figures there, no release of
-the kit needed. The kit only draws the sections (`HomeEditionView`), the 3D scenes and the `lite` paint; its
-own editions for Lite are examples. Write internal links without `/fr` (`/docs/installation`):
-`src/components/Home.tsx` adds it in French. A figure is written whole, with its source
-(`{ id, value: {en, fr}, label: {en, fr}, source }`).
+The home (`/` and `/fr/`) is a page in JSX, `src/pages/HomePage.tsx`, composed of the blocks of
+`@spunto/design-system/marketing` (`Hero`, `Band`, `SectionHeading`, `AccessBadge`, `FeatureGrid`, `ChatThread`,
+`CopyCommand`, `Compare`, `Faq`, `CtaBand`). Two things still come from `@spunto/brand-kit`: the hero's 3D diorama
+(`/three`, the scene harvested from this site's first hero) and the other Spunto products of the « Same universe »
+band (`/products`: their names, words and colours).
 
-`npm run build` (and `npm run dev`) runs it through the kit's `checkEdition` (`scripts/check-home.ts`,
-called from `vite.config.ts`): every word in both languages, every figure sourced, real modules and
-screens, links that are paths or https. An error fails the build — the CI's too (`site.yml`); `npm run dev`
-prints it as a warning.
+- **Words**: `src/home/copy.ts`, every text `{ en, fr }`. Write internal links without `/fr` and without the
+  trailing `/` (`/docs/installation`): the page adds both.
+- **Figures**: `src/home/facts.ts`, each written whole with its source (`{ id, value: {en, fr}, label: {en, fr},
+  source }`); the page prints a figure only through `fact(id)`. A digit in a text of `copy.ts` must be a fact's
+  value — or sit in a block that prints its own source (the comparison, `vs.source`).
+
+`src/home/check.ts` holds that: every text in both languages, every figure sourced, links that are paths or https.
+`npm test` runs it (`src/home/home.test.ts`), and so does `npm run build` (`vite.config.ts`): an error fails the
+build — the CI's too (`site.yml`); `npm run dev` prints it as a warning.
 
 ## Writing docs
 

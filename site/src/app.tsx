@@ -3,16 +3,16 @@ import type { Context } from "hono"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { resolve } from "node:path"
-import { Home } from "./components/Home"
 import { Layout, type Env } from "./Layout"
 import { changelogOf, docOf, docsFor, hrefOf } from "./lib/docs"
 import { lhref, UI, type Locale } from "./lib/i18n"
 import { SITE_URL } from "./lib/site"
 import { ChangelogPage } from "./pages/ChangelogPage"
 import { DocPage } from "./pages/DocPage"
+import { HomePage } from "./pages/HomePage"
 import { NotFoundPage } from "./pages/NotFoundPage"
 
-// lite.spunto.net: the home (home.ts, drawn by the brand kit), the docs (markdown, both languages), the API
+// lite.spunto.net: the home (pages/HomePage.tsx, the design system's marketing blocks), the docs (markdown, both languages), the API
 // reference, and the files a running Lite or a crawler reads. Exported to static files (vite.config.ts): each page
 // at `<path>/index.html`, as GitHub Pages serves them. The pages' addresses end with `/`.
 const app = createApp<Env>({ layout: Layout })
@@ -31,8 +31,8 @@ const HOME = {
 }
 
 for (const locale of ["en", "fr"] as const) {
-  // The home is ours: src/home.ts (an edition drawn by the brand kit's sections) — change it there.
-  app.get(lhref(locale, "/"), (c) => c.render(<Home locale={locale} />, HOME[locale]))
+  // The home: pages/HomePage.tsx, its words in home/copy.ts and its figures in home/facts.ts.
+  app.get(lhref(locale, "/"), (c) => c.render(<HomePage locale={locale} />, HOME[locale]))
   app.get(lhref(locale, "/docs/"), (c) => renderDoc(c, locale, "introduction"))
   app.get(lhref(locale, "/changelog/"), (c) =>
     c.render(<ChangelogPage locale={locale} />, {

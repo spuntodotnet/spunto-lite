@@ -7,7 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 4321",
     "build": "vite build",
     "preview": "node scripts/serve.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"src/**/*.test.ts\""
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
