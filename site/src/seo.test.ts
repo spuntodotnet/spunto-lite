@@ -163,6 +163,18 @@ test("the server-rendered home says it all without JavaScript", () => {
   }
 })
 
+test("the command's copy button speaks the page's language", () => {
+  for (const [path, label, word] of [
+    ["/", "Copy the command", "copy"],
+    ["/fr/", "Copier la commande", "copier"],
+  ] as const) {
+    const html = all.find((p) => p.path === path)!.html
+    const button = new RegExp(`<button[^>]*aria-label="${label}"[^>]*>([\\s\\S]*?)</button>`).exec(html)
+    assert.ok(button, `${path}: no “${label}” button`)
+    assert.equal(visibleText(`<body>${button[1]}</body>`), word, `${path}: the copy button doesn't say “${word}”`)
+  }
+})
+
 test("/sitemap.xml lists every public page with its alternates; robots.txt names it", () => {
   const sitemap = readFileSync(join(root, "sitemap.xml"), "utf8")
   const urls = [...sitemap.matchAll(/<url><loc>([^<]+)<\/loc>([\s\S]*?)<\/url>/g)]

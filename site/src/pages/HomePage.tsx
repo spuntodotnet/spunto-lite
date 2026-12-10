@@ -118,7 +118,7 @@ export function HomePage({ locale }: { locale: Locale }) {
       <Band surface="paper" id="run">
         <div className="grid items-center gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
           <SectionHeading title={t(run.title)} lede={t(run.lede)} />
-          <CopyCommand tone="day" command={run.command} caption="" note={t(run.caption)} copyLabel={t(run.copyLabel)} accent="var(--signal)" className="min-w-0" />
+          <CopyCommand tone="day" command={run.command} caption="" note={t(run.caption)} lang={locale} accent="var(--signal)" className="min-w-0" />
         </div>
       </Band>
 

@@ -195,7 +195,6 @@ export const HOME = {
       en: "keep the encryption key: the same one every time you recreate the container",
       fr: "gardez la clé de chiffrement : la même à chaque fois que vous recréez le conteneur",
     },
-    copyLabel: { en: "Copy the command", fr: "Copier la commande" },
   },
 
   vs: {
