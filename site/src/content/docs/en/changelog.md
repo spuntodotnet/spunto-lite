@@ -9,6 +9,27 @@ Newest first. Everything listed here is in the `latest` image from the day
 it is dated: to get it, [upgrade](/docs/installation#upgrade) — same volumes, same key, nothing to
 migrate by hand.
 
+## 2026-12-09
+
+**See and prune Lite's Docker networks**
+
+### New
+
+- **Resources → Docker networks.** Each network with its subnet, its kind (worker, shared, Docker,
+  other), the worker, task and project it belongs to, and the containers on it. A tile counts them,
+  in orange when Docker's address pools get close to full — the cause of the
+  `all predefined address pools have been fully subnetted` error when a worker starts.
+- **Prune unused networks.** One button, with a confirmation, removes the networks no running
+  container uses, including those of stopped workers, which a manual `docker network prune` could
+  not free. Docker's own networks, the shared network and Lite's own are never touched. Also on the
+  API: `POST /api/resources/networks/prune`.
+
+### Fixed
+
+- **Restarting a worker whose network was deleted works.** It used to fail with
+  `network … not found`, even after a network of the same name was recreated; the worker is now
+  attached to a fresh one. That holds after a manual `docker network prune` too.
+
 ## 2026-12-01
 
 **Lite tells you when a new version is out, and its API has a published spec**

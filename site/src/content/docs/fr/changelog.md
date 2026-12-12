@@ -9,6 +9,28 @@ Du plus récent au plus ancien. Tout ce qui est listé ici est dans l’image
 `latest` à partir du jour indiqué : pour l’avoir, [mettez Lite à jour](/fr/docs/installation#mettre-à-jour),
 mêmes volumes, même clé, rien à migrer à la main.
 
+## 2026-12-09
+
+**Voir et faire le ménage dans les réseaux Docker de Lite**
+
+### Nouveau
+
+- **Resources → Docker networks.** Chaque réseau avec son sous-réseau, son type (worker, partagé,
+  Docker, autre), le worker, la tâche et le projet auxquels il appartient, et les conteneurs qui y
+  sont. Une tuile les compte, en orange quand les plages d’adresses de Docker sont presque pleines :
+  c’est la cause de l’erreur `all predefined address pools have been fully subnetted` au démarrage
+  d’un worker.
+- **Prune unused networks.** Un bouton, avec confirmation, supprime les réseaux qu’aucun conteneur
+  actif n’utilise, y compris ceux des workers arrêtés, qu’un `docker network prune` à la main ne
+  libérait pas. Les réseaux de Docker, le réseau partagé et celui de Lite ne sont jamais touchés.
+  Aussi par l’API : `POST /api/resources/networks/prune`.
+
+### Corrigé
+
+- **Redémarrer un worker dont le réseau a été supprimé fonctionne.** Il échouait sur
+  `network … not found`, même après avoir recréé un réseau du même nom ; le worker est maintenant
+  rattaché à un réseau neuf. Ça vaut aussi après un `docker network prune` fait à la main.
+
 ## 2026-12-01
 
 **Lite vous dit quand une nouvelle version sort, et son API a une spec publiée**
