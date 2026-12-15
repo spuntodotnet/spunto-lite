@@ -18,7 +18,7 @@ concurrency:
 jobs:
   api-tests:
     name: e2e API tests
-    runs-on: ubuntu-latest
+    runs-on: spunto
     env:
       PORT: "3900"
       E2E_BASE_URL: http://localhost:3900
