@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: spunto-large
     permissions:
       contents: read
     defaults:
@@ -49,7 +49,7 @@ jobs:
   deploy:
     if: github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: spunto
     permissions:
       pages: write
       id-token: write

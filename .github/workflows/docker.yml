@@ -14,7 +14,7 @@ env:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: spunto-large
     permissions:
       contents: read
       packages: write
@@ -61,7 +61,7 @@ jobs:
   site:
     needs: build
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: spunto
     permissions:
       actions: write
     steps:
