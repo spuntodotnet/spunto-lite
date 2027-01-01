@@ -1,6 +1,6 @@
 import "./styles/global.css"
 import type { LayoutProps } from "@spunto/boiler"
-import { Footer, Header } from "./components/SiteChrome"
+import { Discontinued, Footer, Header } from "./components/SiteChrome"
 import { SITE_URL } from "./lib/site"
 import { localeOf, switchLocale } from "./lib/i18n"
 import { jsonLd, jsonLdScript } from "./lib/jsonld"
@@ -61,11 +61,12 @@ export function Layout({ title, description, children, c, js }: LayoutProps<Env>
         <script dangerouslySetInnerHTML={{ __html: THEME }} />
         {js === false && <script dangerouslySetInnerHTML={{ __html: THEME_TOGGLE }} />}
       </head>
-      <body className="min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased">
+      <body className={`min-h-screen overflow-x-clip bg-background font-sans text-foreground antialiased ${home && !bare ? "[&>[data-site-header]]:!top-10" : ""}`}>
         {bare ? (
           children
         ) : (
           <>
+            <Discontinued locale={locale} overHero={home} />
             <Header locale={locale} path={path} overHero={home} />
             {children}
             <Footer locale={locale} />
