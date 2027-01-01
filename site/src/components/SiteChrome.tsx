@@ -17,6 +17,16 @@ function Logo({ locale, size }: { locale: Locale; size: number }) {
   )
 }
 
+/** Above the bar of every page: Spunto Lite has stopped (2027-01-01). Over the home's hero the bar is fixed:
+ *  the note stays on top and the layout moves the bar down by its height (`top-10`). */
+export function Discontinued({ locale, overHero }: { locale: Locale; overHero: boolean }) {
+  return (
+    <p role="note" className={`flex h-10 items-center justify-center bg-foreground px-4 text-sm font-medium text-background ${overHero ? "sticky top-0 z-[60]" : ""}`}>
+      {locale === "fr" ? "Spunto Lite est arrêté." : "Spunto Lite is discontinued."}
+    </p>
+  )
+}
+
 /** Over the home's hero (`overHero`): transparent on its field surface, solid paper once the page scrolls. Elsewhere,
  *  sticky on the paper. */
 export function Header({ locale, path, overHero }: { locale: Locale; path: string; overHero: boolean }) {
